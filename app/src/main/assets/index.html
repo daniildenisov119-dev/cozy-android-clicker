@@ -1,0 +1,1419 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#2a201a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cozy Clicker">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Cozy Clicker — Mobile App</title>
+<style>
+  :root {
+    --bg: #1b1410; --panel: #2a201a; --panel-l: #382b22;
+    --accent: #e8c9a0; --gold: #f2d49b; --text: #f5ecdd; --muted: #a08d7c;
+    --success: #b7cf9d; --danger: #e0a3a3; --border: #4a2f1c;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body { margin: 0; padding: 0; height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+  .app { display: flex; flex-direction: column; height: 100%; max-width: 1020px; margin: 0 auto; }
+  .topbar { padding: 8px 12px 6px; background: var(--panel); border-bottom: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; gap: 2px; flex-shrink: 0; }
+  .top-row { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .logo { font-family: Georgia, serif; font-size: 18px; font-weight: 700; color: var(--accent); cursor: pointer; }
+  .top-actions { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
+  .chip-btn { background: var(--panel-l); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 4px 9px; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .chip-btn.on { background: var(--success); color: #1b1410; }
+  .score { font-family: Georgia, serif; font-size: 26px; font-weight: 700; color: var(--gold); line-height: 1.1; }
+  .substats { font-size: 11px; color: var(--muted); text-align: center; }
+  .xp-wrap { width: 100%; max-width: 280px; text-align: center; margin-top: 2px; }
+  .xp-lbl { font-size: 11px; color: var(--accent); font-weight: 600; margin-bottom: 2px; }
+  .xp-bar { height: 7px; background: var(--bg); border: 1px solid var(--border); border-radius: 99px; overflow: hidden; }
+  .xp-fill { height: 100%; width: 0%; background: var(--gold); transition: width 0.2s ease; }
+
+  .content { flex: 1; position: relative; overflow: hidden; }
+  .tab-pane { display: none; height: 100%; overflow-y: auto; padding: 10px; }
+  .tab-pane.active { display: block; }
+  #pane-game { padding: 0; overflow: hidden; position: relative; }
+  #roomCanvas { width: 100%; height: 100%; display: block; touch-action: manipulation; cursor: pointer; }
+
+  .game-overlay { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; }
+  .focus-btn { pointer-events: auto; background: var(--accent); color: #1b1410; border: none; border-radius: 10px; padding: 7px 14px; font-size: 12px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.45); }
+  .focus-btn.active { background: var(--success); }
+  .combo-txt { font-family: Georgia, serif; font-size: 12px; font-weight: 700; color: var(--gold); text-shadow: 0 1px 4px #000; }
+
+  .logbar { background: var(--panel); border-top: 1px solid var(--border); padding: 6px 10px; font-family: Georgia, serif; font-style: italic; font-size: 12px; color: var(--gold); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; }
+  .navbar { display: flex; background: var(--panel); border-top: 1px solid var(--border); flex-shrink: 0; }
+  .nav-btn { flex: 1; background: transparent; color: var(--muted); border: none; padding: 10px 3px; font-size: 11px; font-weight: 700; cursor: pointer; transition: 0.15s; }
+  .nav-btn.active { background: var(--accent); color: #1b1410; }
+
+  .bulk-bar { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+  .bulk-btn { background: var(--panel-l); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 5px 11px; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .bulk-btn.active { background: var(--accent); color: #1b1410; }
+
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 10px 11px; margin-bottom: 8px; display: flex; align-items: center; gap: 10px; }
+  .card-icon { font-size: 22px; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .card-body { flex: 1; min-width: 0; }
+  .card-title { font-size: 13px; font-weight: 700; color: var(--text); }
+  .card-desc { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .buy-btn { background: var(--success); color: #1b1410; border: none; border-radius: 9px; padding: 7px 11px; font-size: 11px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
+  .buy-btn:disabled { background: var(--panel-l); color: var(--danger); opacity: 0.7; cursor: default; }
+  .buy-btn.locked { color: var(--muted); }
+
+  .box { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+  .box h3 { margin: 0 0 6px; font-family: Georgia, serif; color: var(--gold); font-size: 15px; }
+  .box p { margin: 4px 0; font-size: 12px; color: var(--text); line-height: 1.45; }
+  .mini-canvas { width: 100%; max-width: 360px; height: 180px; background: #221913; border: 1px solid var(--border); border-radius: 10px; display: block; margin: 8px 0; touch-action: manipulation; cursor: pointer; }
+  .pairs-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; max-width: 280px; margin: 8px 0; }
+  .pair-btn { height: 52px; font-size: 20px; background: var(--panel-l); color: var(--text); border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
+  .pair-btn.open { background: var(--accent); color: #1b1410; }
+  .pair-btn.done { background: var(--success); color: #1b1410; }
+
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+  .modal-bg.open { display: flex; }
+  .modal { background: var(--panel); border: 1px solid var(--accent); border-radius: 14px; padding: 18px; max-width: 360px; width: 100%; text-align: center; }
+  .modal h4 { margin: 0 0 8px; color: var(--gold); font-family: Georgia, serif; }
+  .modal p { font-size: 13px; color: var(--text); margin: 0 0 14px; line-height: 1.4; }
+  .modal-btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="top-row">
+      <div class="logo" id="logoBtn">COZY</div>
+      <div class="top-actions">
+        <button class="chip-btn" id="btnNY">🎄</button>
+        <button class="chip-btn" id="btnSound">🔊</button>
+        <button class="chip-btn" id="btnLang">RU</button>
+        <button class="chip-btn" id="btnReset">↺</button>
+      </div>
+    </div>
+    <div class="score" id="scoreLbl">0</div>
+    <div class="substats" id="incomeLbl">0 /sec | x1.00</div>
+    <div class="xp-wrap">
+      <div class="xp-lbl" id="lvlLbl">Уровень 1 • 0 / 500</div>
+      <div class="xp-bar"><div class="xp-fill" id="xpFill"></div></div>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="tab-pane active" id="pane-game">
+      <canvas id="roomCanvas"></canvas>
+      <div class="game-overlay">
+        <div class="combo-txt" id="comboLbl"></div>
+        <div style="display:flex;gap:6px;pointer-events:auto;">
+          <button class="focus-btn" id="btnFocus">Фокус (25 мин)</button>
+          <button class="chip-btn" id="btnFocusDur">⏱ 25m</button>
+        </div>
+      </div>
+    </div>
+    <div class="tab-pane" id="pane-upg"></div>
+    <div class="tab-pane" id="pane-shop"></div>
+    <div class="tab-pane" id="pane-mini">
+      <div class="box">
+        <h3 id="m1Title">🔥 Поймай уголёк (15с)</h3>
+        <p id="m1Desc">Лови тёплые золотые угольки (+1), избегай синих льдинок (-1).</p>
+        <p id="emberInfo" style="color:var(--accent);font-weight:700;">—</p>
+        <canvas id="emberCanvas" class="mini-canvas" width="360" height="180"></canvas>
+        <button class="buy-btn" id="btnEmberStart">Старт</button>
+      </div>
+      <div class="box">
+        <h3 id="m2Title">🃏 Уютные пары (4x3)</h3>
+        <p id="m2Desc">Найди все 6 пар за меньшее число ходов.</p>
+        <p id="pairsInfo" style="color:var(--accent);font-weight:700;">—</p>
+        <div class="pairs-grid" id="pairsGrid"></div>
+        <button class="buy-btn" id="btnPairsStart">Новая раскладка</button>
+      </div>
+      <div class="box">
+        <h3 id="m3Title">✨ Созвездия (20с)</h3>
+        <p id="m3Desc">Соедини звёзды от 1 до 7 по порядку!</p>
+        <p id="constInfo" style="color:var(--accent);font-weight:700;">—</p>
+        <canvas id="constCanvas" class="mini-canvas" style="background:#0b1224;" width="360" height="180"></canvas>
+        <button class="buy-btn" id="btnConstStart">Старт</button>
+      </div>
+    </div>
+    <div class="tab-pane" id="pane-cook"></div>
+    <div class="tab-pane" id="pane-skins"></div>
+    <div class="tab-pane" id="pane-stats"></div>
+  </div>
+
+  <div class="logbar" id="logBar">Тёплое пламя потрескивает в камине...</div>
+  <div class="navbar">
+    <button class="nav-btn active" data-tab="game" id="nav-game">Игра</button>
+    <button class="nav-btn" data-tab="upg" id="nav-upg">Улучш.</button>
+    <button class="nav-btn" data-tab="shop" id="nav-shop">Магазин</button>
+    <button class="nav-btn" data-tab="cook" id="nav-cook">Кухня</button>
+    <button class="nav-btn" data-tab="mini" id="nav-mini">Игры</button>
+    <button class="nav-btn" data-tab="skins" id="nav-skins">Уют</button>
+    <button class="nav-btn" data-tab="stats" id="nav-stats">Дневник</button>
+  </div>
+</div>
+
+<div class="modal-bg" id="resetModal">
+  <div class="modal">
+    <h4 id="resetTitle">Сброс</h4>
+    <p id="resetMsg">Начать новый уютный день с нуля?</p>
+    <div class="modal-btns">
+      <button class="buy-btn" id="confirmResetYes">Да</button>
+      <button class="chip-btn" id="confirmResetNo">Отмена</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="ioModal">
+  <div class="modal">
+    <h4 id="ioTitle">Save Code</h4>
+    <input id="ioInput" type="text" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--gold);margin-bottom:12px;font-family:monospace;font-size:12px;">
+    <div class="modal-btns">
+      <button class="buy-btn" id="ioActionBtn">OK</button>
+      <button class="chip-btn" id="ioCloseBtn">✕</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="recipeBookModal">
+  <div class="modal" style="max-height:80vh;overflow-y:auto;">
+    <h4 id="rbTitle" style="color:var(--gold);margin-bottom:8px;">📖 Книга рецептов</h4>
+    <div id="rbBody"></div>
+    <div class="modal-btns" style="justify-content:center;margin-top:10px;">
+      <button class="buy-btn" onclick="document.getElementById('recipeBookModal').classList.remove('open')">OK</button>
+    </div>
+  </div>
+</div>
+<div class="modal-bg" id="installModal">
+  <div class="modal">
+    <h4 style="color:var(--gold);margin-bottom:6px;">📲 Установить на телефон</h4>
+    <p id="installGuideTxt" style="line-height:1.45;font-size:13px;"></p>
+    <div class="modal-btns" style="justify-content:center;margin-top:10px;">
+      <button class="buy-btn" id="installNowBtn" style="display:none;">Установить</button>
+      <button class="chip-btn" onclick="document.getElementById('installModal').classList.remove('open')">OK</button>
+    </div>
+  </div>
+</div>
+<div class="modal-bg" id="csModal">
+  <div class="modal" style="text-align:center;">
+    <h4 style="color:var(--gold);margin-bottom:6px;"><span id="csIcon">🕯️</span> <span id="csTitle">Пролог</span></h4>
+    <canvas id="csCanvas" width="320" height="115" style="width:100%;border-radius:8px;border:1px solid var(--border);background:#12172a;margin-bottom:6px;"></canvas>
+    <div id="csDots" style="color:var(--accent);font-size:12px;margin-bottom:4px;"></div>
+    <p id="csText" style="line-height:1.45;"></p>
+    <div class="modal-btns" style="justify-content:center;">
+      <button class="buy-btn" id="csNext">Далее</button>
+      <button class="chip-btn" id="csSkip">Пропустить</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="letterModal">
+  <div class="modal">
+    <h4 id="letterTitle">Записка</h4>
+    <p id="letterText"></p>
+    <div class="modal-btns" style="flex-direction:column;">
+      <button class="buy-btn" id="letterOpt1"></button>
+      <button class="buy-btn" id="letterOpt2" style="background:var(--accent);"></button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SAVE_KEY = "cozy_clicker_mobile_v2";
+const SHOP_MAX = 10, SHOP_MULT = 2.05, PRESTIGE_STEP = 10000000, WHEEL_LIMIT = 6, WHEEL_CD = 360;
+
+const I18N = {
+  ru: {
+    tabs: ["Игра","Улучш.","Магазин","Игры","Уют","Дневник"],
+    lvl: "Уровень {l} • Опыт: {x} / {n}", perSec: "/сек", mult: "Множ.",
+    focusStart: "Фокус (25 мин)", focusRem: "Фокус {m}:{s}",
+    buy: "Купить", upg: "Улучшить", max: "МАКС", lock: "Ур. {l}", equip: "Надеть", worn: "Надета",
+    m1T: "🔥 Поймай уголёк (15с)", m1D: "Лови тёплые золотые угольки (+1), избегай льдинок (-1).",
+    m2T: "🃏 Уютные пары (4x3)", m2D: "Найди все 6 пар за меньшее число ходов.",
+    m3T: "✨ Созвездия (20с)", m3D: "Соедини звёзды от 1 до 7 по порядку!",
+    start: "Старт", resetT: "Сброс", resetM: "Начать новый уютный день с нуля?", yes: "Да", cancel: "Отмена",
+    statsT: "Уютный дневник", questsT: "Цели дня", adventT: "Адвент-календарь", adventB: "Открыть окошко",
+    wheelT: "Колесо удачи", wheelB: "Крутить", prestigeT: "Пересборка уюта", prestigeB: "Пересобрать",
+    perksT: "Таланты престижа", catT: "Окрас кота", collT: "Коллекция",
+    claim: "Забрать", claimed: "Получено", inProg: "В процессе", exportB: "Экспорт", importB: "Импорт"
+  },
+  en: {
+    tabs: ["Room","Upgrades","Shop","Games","Themes","Journal"],
+    lvl: "Level {l} • XP: {x} / {n}", perSec: "/sec", mult: "Mult",
+    focusStart: "Focus (25 min)", focusRem: "Focus {m}:{s}",
+    buy: "Buy", upg: "Upgrade", max: "MAX", lock: "Lvl {l}", equip: "Equip", worn: "Equipped",
+    m1T: "🔥 Catch the Ember (15s)", m1D: "Tap golden embers (+1), avoid ice shards (-1).",
+    m2T: "🃏 Cozy Pairs (4x3)", m2D: "Match all 6 pairs in fewer moves.",
+    m3T: "✨ Constellations (20s)", m3D: "Connect stars 1 to 7 in order!",
+    start: "Start", resetT: "Reset", resetM: "Start a fresh cozy day from scratch?", yes: "Yes", cancel: "Cancel",
+    statsT: "Cozy Journal", questsT: "Daily Goals", adventT: "Advent Calendar", adventB: "Open Window",
+    wheelT: "Wheel of Luck", wheelB: "Spin", prestigeT: "Rebuild Cozy", prestigeB: "Prestige",
+    perksT: "Prestige Perks", catT: "Cat Coat", collT: "Collection",
+    claim: "Claim", claimed: "Claimed", inProg: "In progress", exportB: "Export", importB: "Import"
+  },
+  tt: {
+    tabs: ["Бүлмә","Яхшырту","Кибет","Уен","Уңайлык","Көндәлек"],
+    lvl: "Дәрәҗә {l} • Тәҗрибә: {x} / {n}", perSec: "/сек", mult: "Тапк.",
+    focusStart: "Фокус (25 мин)", focusRem: "Фокус {m}:{s}",
+    buy: "Алу", upg: "Көчәйтү", max: "МАКС", lock: "Дәр. {l}", equip: "Кию", worn: "Киелгән",
+    m1T: "🔥 Күмерне тот (15с)", m1D: "Алтын күмерләрне тот (+1), бозларга тимә (-1).",
+    m2T: "🃏 Уңайлы парлар (4x3)", m2D: "Азрак йөрештә 6 парны тап.",
+    m3T: "✨ Йолдызлыклар (20с)", m3D: "Йолдызларны 1 дән 7 гә кадәр тоташтыр!",
+    start: "Башлау", resetT: "Яңадан", resetM: "Яңа уңайлы көнне баштан башларгамы?", yes: "Әйе", cancel: "Юк",
+    statsT: "Уңайлы көндәлек", questsT: "Көн максатлары", adventT: "Адвент-календарь", adventB: "Тәрәзә ачу",
+    wheelT: "Уңыш тәгәрмәче", wheelB: "Әйләндерү", prestigeT: "Яңадан җыю", prestigeB: "Престиж",
+    perksT: "Престиж талантлары", catT: "Песи төсе", collT: "Тупланма",
+    claim: "Алу", claimed: "Алынды", inProg: "Бара", exportB: "Экспорт", importB: "Импорт"
+  }
+};
+
+const UPGRADES = [
+  { id:"click", icon:"🧣", ru:"Мягкий плед", en:"Soft Blanket", tt:"Йомшак плед", dru:"+1 к клику", den:"+1 click", dtt:"+1 басу", base:100, mult:1.40, max:50, req:1 },
+  { id:"auto", icon:"☕", ru:"Кружка какао", en:"Cocoa Mug", tt:"Какао", dru:"+1/сек", den:"+1/sec", dtt:"+1/сек", base:250, mult:1.42, max:50, req:1 },
+  { id:"crit_chance", icon:"🧦", ru:"Тёплые носки", en:"Wool Socks", tt:"Йон оекбаш", dru:"+2% крита", den:"+2% crit", dtt:"+2% крит", base:1500, mult:1.75, max:15, req:2 },
+  { id:"ember_boost", icon:"🪵", ru:"Сухие поленья", en:"Dry Firewood", tt:"Коры утын", dru:"+10% клика", den:"+10% click", dtt:"+10% басу", base:2500, mult:1.80, max:15, req:2 },
+  { id:"offline", icon:"🌡️", ru:"Тёплый термостат", en:"Cozy Thermostat", tt:"Җылы термостат", dru:"+10% офлайн-дохода (до 2ч)", den:"+10% offline (up to 2h)", dtt:"+10% офлайн (2 сәг.)", base:12000, mult:2.40, max:5, req:3 },
+  { id:"crit_mult", icon:"📖", ru:"Любимая книга", en:"Favorite Book", tt:"Яраткан китап", dru:"+25% силы крита", den:"+25% crit mult", dtt:"+25% крит көче", base:4500, mult:1.85, max:12, req:3 },
+  { id:"auto_click", icon:"🐈", ru:"Рыжий кот", en:"Ginger Cat", tt:"Җирән песи", dru:"Кот в комнате (+1 клик/с)", den:"Cat moves in (+1/s)", dtt:"Бүлмәдә песи (+1/с)", base:7500, mult:2.00, max:10, req:3 },
+  { id:"tea_herbs", icon:"🌿", ru:"Душистые травы", en:"Fragrant Herbs", tt:"Хуш исле үлән", dru:"+3% к чаю", den:"+3% tea buff", dtt:"+3% чәйгә", base:10000, mult:1.95, max:8, req:4 },
+  { id:"sweater", icon:"🧶", ru:"Вязаный свитер", en:"Knit Sweater", tt:"Свитер", dru:"+5% вещам магазина", den:"+5% shop income", dtt:"+5% кибеткә", base:15000, mult:1.90, max:15, req:4 },
+  { id:"cat_treats", icon:"🐟", ru:"Рыбка для кота", en:"Cat Treats", tt:"Песигә балык", dru:"+20% доходу кота", den:"+20% cat income", dtt:"+20% песигә", base:20000, mult:1.95, max:10, req:5 },
+  { id:"combo", icon:"🌧️", ru:"Дождь за окном", en:"Window Rain", tt:"Яңгыр", dru:"+1 к шагу комбо", den:"+1 combo step", dtt:"+1 комбо адымы", base:25000, mult:2.05, max:10, req:5 },
+  { id:"lucky_star", icon:"🌟", ru:"Вечерняя звезда", en:"Evening Star", tt:"Кичке йолдыз", dru:"+12% к бонусам", den:"+12% rewards", dtt:"+12% бүләк", base:35000, mult:1.95, max:10, req:6 },
+  { id:"luck", icon:"🧀", ru:"Кошачьи чары", en:"Cat Charm", tt:"Песи тылсымы", dru:"Мышка чаще", den:"Mouse more often", dtt:"Тычкан ешрак", base:45000, mult:1.90, max:10, req:6 },
+  { id:"combo_time", icon:"🕯️", ru:"Тихий вечер", en:"Quiet Evening", tt:"Тыныч кич", dru:"+0.20с к комбо", den:"+0.20s combo", dtt:"+0.20с комбо", base:60000, mult:2.05, max:8, req:7 },
+  { id:"global", icon:"✨", ru:"Аромат корицы", en:"Cinnamon Scent", tt:"Дарчин исе", dru:"+4% ко всему", den:"+4% all income", dtt:"+4% керем", base:100000, mult:2.35, max:12, req:8 }
+];
+
+const SHOP = [
+  { id:"cursor", icon:"🛋️", ru:"Уютное кресло", en:"Cozy Armchair", tt:"Уңайлы кәнәфи", base:250, inc:0.5, req:1 },
+  { id:"robot", icon:"💡", ru:"Торшер", en:"Floor Lamp", tt:"Лампа", base:1800, inc:2, req:1 },
+  { id:"farm", icon:"🪴", ru:"Растение", en:"Potted Plant", tt:"Гөл чүлмәге", base:12000, inc:8, req:2 },
+  { id:"blanket", icon:"🧸", ru:"Плед на кресло", en:"Plaid Throw", tt:"Плед", base:65000, inc:25, req:3 },
+  { id:"globe", icon:"🌍", ru:"Винтажный глобус", en:"Vintage Globe", tt:"Глобус", base:280000, inc:75, req:4 },
+  { id:"factory", icon:"📻", ru:"Старый приёмник", en:"Vintage Radio", tt:"Иске радио", base:1200000, inc:210, req:5 },
+  { id:"vinyl", icon:"📀", ru:"Винил", en:"Turntable", tt:"Винил", base:5000000, inc:580, req:6 },
+  { id:"telescope", icon:"🔭", ru:"Телескоп", en:"Telescope", tt:"Телескоп", base:20000000, inc:1600, req:7 },
+  { id:"space", icon:"🐕", ru:"Спящий пёс", en:"Sleeping Dog", tt:"Йокылы эт", base:85000000, inc:4200, req:8 },
+  { id:"aquarium", icon:"🐠", ru:"Аквариум", en:"Aquarium", tt:"Аквариум", base:350000000, inc:11000, req:9 },
+  { id:"tea_table", icon:"🫖", ru:"Самовар", en:"Samovar", tt:"Самавыр", base:1400000000, inc:30000, req:10 },
+  { id:"coffee", icon:"🍩", ru:"Кофемашина", en:"Espresso", tt:"Кофемашина", base:6000000000, inc:80000, req:11 },
+  { id:"piano", icon:"🎹", ru:"Пианино", en:"Piano", tt:"Пианино", base:25000000000, inc:220000, req:12 },
+  { id:"time", icon:"🔥", ru:"Поленница", en:"Firewood Stack", tt:"Утынлык", base:100000000000, inc:600000, req:13 },
+  { id:"garden", icon:"🌿", ru:"Зимний сад", en:"Winter Garden", tt:"Кышкы бакча", base:450000000000, inc:1800000, req:14 }
+];
+
+const THEMES = [
+  { id:"warm", ru:"Тёплый вечер", en:"Warm Evening", tt:"Җылы кич", cost:0, wall1:"#2f241c", wall2:"#221913", floor:"#2e2013", fire:["#c93a12","#f07818","#ffb84d"], accent:"#e8c9a0", sky:"#1c2338", guest:null },
+  { id:"forest", ru:"Хвойный лес", en:"Pine Forest", tt:"Ылыслы урман", cost:150000, wall1:"#243020", wall2:"#161f13", floor:"#2c2416", fire:["#c93a12","#f07818","#ffb84d"], accent:"#b8d4a0", sky:"#1c2338", guest:null },
+  { id:"midnight", ru:"Полночь", en:"Midnight", tt:"Төн уртасы", cost:500000, wall1:"#1d2440", wall2:"#12162a", floor:"#1e1a2e", fire:["#c93a12","#f07818","#ffb84d"], accent:"#a8b8e0", sky:"#0e1326", guest:null },
+  { id:"cocoa", ru:"Какао с корицей", en:"Cinnamon Cocoa", tt:"Дарчинлы какао", cost:1500000, wall1:"#45302a", wall2:"#2e1f1a", floor:"#3c2a1e", fire:["#c93a12","#f07818","#ffb84d"], accent:"#f0cfa8", sky:"#2b1f29", guest:null },
+  { id:"rainbow", ru:"Радужный чердак", en:"Rainbow Loft", tt:"Салават күпере", cost:4000000, wall1:"#31234a", wall2:"#201733", floor:"#36263d", fire:["#ff4d6d","#ffbe0b","#00bbf9"], accent:"#ff9ec4", sky:"#22173d", guest:"Comet" },
+  { id:"sakura", ru:"Сад сакуры", en:"Sakura Garden", tt:"Сакура бакчасы", cost:10000000, wall1:"#3d2230", wall2:"#26141d", floor:"#362024", fire:["#d94f70","#ff7597","#ffb3c6"], accent:"#ffb3cc", sky:"#341e36", guest:"Sakura Spirit" },
+  { id:"radioactive", ru:"Радиоактивный бункер", en:"Radioactive Bunker", tt:"Радиоактив бункер", cost:25000000, wall1:"#1c2b1e", wall2:"#101a11", floor:"#1a2118", fire:["#29a319","#66ff33","#b8ff7a"], accent:"#8cff66", sky:"#112113", guest:"Mutant" },
+  { id:"spooky", ru:"Жуткий особняк", en:"Spooky Manor", tt:"Шомлы сарай", cost:60000000, wall1:"#21182e", wall2:"#140e1c", floor:"#1f1824", fire:["#1f7a8c","#48bfe3","#80ffdb"], accent:"#80e5d9", sky:"#140c21", guest:"Ghost" },
+  { id:"ocean", ru:"Подводный грот", en:"Ocean Abyss", tt:"Диңгез төбе", cost:150000000, wall1:"#103242", wall2:"#081d29", floor:"#122a33", fire:["#0077b6","#00b4d8","#90e0ef"], accent:"#5ce1e6", sky:"#0a2e3d", guest:"Jellyfish" },
+  { id:"space", ru:"Космическая станция", en:"Space Station", tt:"Космос станциясе", cost:350000000, wall1:"#142240", wall2:"#0b1326", floor:"#151d33", fire:["#2b59ff","#00b4d8","#90e0ef"], accent:"#66d9ff", sky:"#050914", guest:"UFO" },
+  { id:"paradise", ru:"Райский чертог", en:"Paradise Hall", tt:"Оҗмах залы", cost:800000000, wall1:"#3e3754", wall2:"#292438", floor:"#3d3326", fire:["#ffaa33","#ffd166","#fff3b0"], accent:"#ffe299", sky:"#6a8fc7", guest:"Golden Dove" },
+  { id:"hawaii", ru:"Гавайское бунгало", en:"Hawaii Bungalow", tt:"Гавайи бунгалосы", cost:1800000000, wall1:"#3b2c1e", wall2:"#261c12", floor:"#4a3820", fire:["#ff5400","#ff9e00","#ffd166"], accent:"#4de6c2", sky:"#1a3b52", guest:"Toucan" },
+  { id:"cyberpunk", ru:"Киберпанк лофт", en:"Cyberpunk Loft", tt:"Киберпанк лофт", cost:4000000000, wall1:"#260f42", wall2:"#150726", floor:"#1c0b2e", fire:["#f72585","#7209b7","#4cc9f0"], accent:"#00f5d4", sky:"#0d0821", guest:"Neon Drone" },
+  { id:"lava", ru:"Лавовая пещера", en:"Lava Cavern", tt:"Лава мәгарәсе", cost:9000000000, wall1:"#2e120d", wall2:"#1c0a07", floor:"#29110c", fire:["#d91e00","#ff6600","#ffb700"], accent:"#ff7b3b", sky:"#3b0d06", guest:"Lava Monster" },
+  { id:"ice", ru:"Ледяной замок", en:"Ice Palace", tt:"Боз сарае", cost:20000000000, wall1:"#18364d", wall2:"#0e2233", floor:"#1a3347", fire:["#0096c7","#48cae4","#ade8f4"], accent:"#a8e6ff", sky:"#0c2038", guest:"Frost Spirit" }
+];
+
+const WEATHERS = [
+  { id:"clear", ru:"Ясно", en:"Clear", tt:"Аяз" },
+  { id:"snow", ru:"Снег", en:"Snow", tt:"Кар" },
+  { id:"rain", ru:"Дождь", en:"Rain", tt:"Яңгыр" },
+  { id:"clouds", ru:"Облака", en:"Clouds", tt:"Болыт" },
+  { id:"fog", ru:"Туман", en:"Fog", tt:"Томан" }
+];
+
+const PERKS = [
+  { id:"owl", cost:5, icon:"🦉", ru:"Полуночная сова", en:"Night Owl", tt:"Төнге ябалак", dru:"+25% ночью", den:"+25% night", dtt:"+25% төнлә" },
+  { id:"barista", cost:5, icon:"🫖", ru:"Мастер-бариста", en:"Master Barista", tt:"Оста бариста", dru:"+15% к чаю и +20с", den:"+15% tea & +20s", dtt:"+15% чәй +20с" },
+  { id:"pets", cost:5, icon:"🐾", ru:"Забота о питомцах", en:"Pet Lover", tt:"Хайван дусты", dru:"+35% коту и псу", den:"+35% cat & dog", dtt:"+35% песи/эт" },
+  { id:"magnet", cost:8, icon:"🧲", ru:"Ловец удачи", en:"Luck Magnet", tt:"Уңыш магниты", dru:"+30% искрам/мышам", den:"+30% sparks/mice", dtt:"+30% бүләкләр" }
+];
+
+const CAT_SKINS = [
+  { id:"ginger", ru:"Рыжий", en:"Ginger", tt:"Җирән", fur:"#c68b54", light:"#ebd2b4", dark:"#875930" },
+  { id:"gray", ru:"Серый", en:"Smoky", tt:"Соры", fur:"#8a8d96", light:"#cfd3dc", dark:"#52555e" },
+  { id:"black", ru:"Угольный", en:"Black", tt:"Кара", fur:"#2a272b", light:"#454047", dark:"#151317" },
+  { id:"siamese", ru:"Сиамский", en:"Siamese", tt:"Сиам", fur:"#e8dcc8", light:"#f7f0e4", dark:"#5c4033" }
+];
+
+const COOKING_FORAGE_COOLDOWN = 20;
+const INGREDIENTS = [
+  {id:"flour", icon:"🌾", cost:25, ru:"Мука", en:"Flour", tt:"Он"},
+  {id:"sugar", icon:"🧂", cost:30, ru:"Сахар", en:"Sugar", tt:"Шикәр"},
+  {id:"butter", icon:"🧈", cost:45, ru:"Масло", en:"Butter", tt:"Май"},
+  {id:"cocoa", icon:"🍫", cost:60, ru:"Какао", en:"Cocoa", tt:"Какао"},
+  {id:"berries", icon:"🍓", cost:75, ru:"Ягоды", en:"Berries", tt:"Җиләк"},
+  {id:"cinnamon", icon:"✨", cost:90, ru:"Корица", en:"Cinnamon", tt:"Дарчин"}
+];
+const RECIPES = [
+  {id:"oat_cookie", icon:"🍪", reqLvl:1, ru:"Овсяное печенье", en:"Oatmeal Cookies", tt:"Солы печеньесы",
+   desc:{ru:"+180 очков, +15 XP, бафф x1.25 на 45с", en:"+180 pts, +15 XP, x1.25 buff for 45s", tt:"+180 очко, +15 тәҗрибә, 45с x1.25"},
+   ing:{flour:2, sugar:1}, reward:180, xp:15, mult:1.25, sec:45},
+  {id:"choco_cookie", icon:"🍫", reqLvl:1, ru:"Шоколадное печенье", en:"Choco Chip Cookies", tt:"Шоколадлы печенье",
+   desc:{ru:"+420 очков, +25 XP, бафф x1.40 на 60с", en:"+420 pts, +25 XP, x1.40 buff for 60s", tt:"+420 очко, +25 тәҗрибә, 60с x1.40"},
+   ing:{flour:2, sugar:2, cocoa:1}, reward:420, xp:25, mult:1.40, sec:60},
+  {id:"cinnamon_roll", icon:"🥐", reqLvl:2, ru:"Булочка с корицей", en:"Cinnamon Roll", tt:"Дарчинлы кабартма",
+   desc:{ru:"+750 очков, +40 XP, бафф x1.60 на 75с", en:"+750 pts, +40 XP, x1.60 buff for 75s", tt:"+750 очко, +40 тәҗрибә, 75с x1.60"},
+   ing:{flour:3, butter:2, cinnamon:1}, reward:750, xp:40, mult:1.60, sec:75},
+  {id:"berry_tart", icon:"🥧", reqLvl:3, ru:"Ягодный тарт", en:"Berry Tart", tt:"Җиләкле тарт",
+   desc:{ru:"+1 400 очков, +65 XP, бафф x1.80 на 90с", en:"+1,400 pts, +65 XP, x1.80 buff for 90s", tt:"+1 400 очко, +65 тәҗрибә, 90с x1.80"},
+   ing:{flour:3, butter:2, berries:2, sugar:1}, reward:1400, xp:65, mult:1.80, sec:90},
+  {id:"gingerbread", icon:"🏠", reqLvl:4, ru:"Пряничный домик", en:"Gingerbread House", tt:"Пряник өй",
+   desc:{ru:"+2 800 очков, +100 XP, бафф x2.00 на 90с", en:"+2,800 pts, +100 XP, x2.00 buff for 90s", tt:"+2 800 очко, +100 тәҗрибә, 90с x2.00"},
+   ing:{flour:4, sugar:3, butter:2, cinnamon:2}, reward:2800, xp:100, mult:2.00, sec:90},
+  {id:"royal_cake", icon:"🎂", reqLvl:5, ru:"Королевский торт", en:"Royal Cocoa Cake", tt:"Патша какао-торты",
+   desc:{ru:"+6 500 очков, +180 XP, бафф x2.50 на 120с", en:"+6,500 pts, +180 XP, x2.50 buff for 120s", tt:"+6 500 очко, +180 тәҗрибә, 120с x2.50"},
+   ing:{flour:4, sugar:3, butter:3, cocoa:3, berries:2, cinnamon:2}, reward:6500, xp:180, mult:2.50, sec:120}
+];
+const EGGS = [
+  { id:"trollface", icon:"🕰️", ru:"Problem?", en:"Problem?", tt:"Problem?", hru:"Что-то тикает в углу...", hen:"Something ticks in the corner...", htt:"Почмакта нәрсәдер текелди...", lru:"Часы остановились на 23:42, но под циферблатом прячется легендарная ухмылка!", len:"The clock stopped at 23:42, hiding a classic grin!", ltt:"Сәгать 23:42дә туктаган, әмма анда шаян елмаю яшеренгән!" },
+  { id:"nyancat", icon:"🌈", ru:"Nyan Cat!", en:"Nyan Cat!", tt:"Nyan Cat!", hru:"Постучи по небу в окне...", hen:"Tap the sky outside...", htt:"Тәрәзәдәге күккә чиерт...", lru:"Радужный кот-печенье пронёсся сквозь ночь со шлейфом звёзд!", len:"A pop-tart cat streaked across the night trailing stars!", ltt:"Салават песи төнге күктән йолдызлы эз калдырып очып үтте!" },
+  { id:"alchemy", icon:"🔮", ru:"Синее пламя", en:"Blue Flame", tt:"Зәңгәр ялкын", hru:"Свеча на камине...", hen:"Candle on the mantel...", htt:"Каминдагы шәм...", lru:"Алхимический воск вспыхнул сапфировым огнём и искрами!", len:"Alchemical wax flared with sapphire fire and arcane sparks!", ltt:"Алхимик балавыз зәңгәр ялкын белән кабынды!" },
+  { id:"bookmark", icon:"📖", ru:"Тайна книги", en:"Book Secret", tt:"Китап сере", hru:"Книга на подоконнике...", hen:"Book on the sill...", htt:"Тәрәзә төбендә китап...", lru:"Между страниц нашлась золотая закладка с древним рецептом печенья!", len:"A golden bookmark with the oldest cookie recipe lay between the pages!", ltt:"Битләр арасында борынгы печенье рецепты белән алтын кыстыргыч табылды!" },
+  { id:"cozylogo", icon:"✨", ru:"Дух COZY", en:"COZY Spirit", tt:"COZY рухы", hru:"Логотип COZY...", hen:"COZY title...", htt:"COZY язуы...", lru:"Хранитель очага пробудился и осыпал комнату золотыми звёздочками!", len:"The hearth spirit awakened and showered the room with golden stars!", ltt:"Өй учагы рухы уянып, бүлмәне алтын йолдызлар белән бизәде!" }
+];
+
+const CUTSCENES = {
+  intro: {
+    ru:"Пролог: Первый огонёк", en:"Prologue: The First Ember", tt:"Кереш: Беренче очкын",
+    slides:[
+      {i:"🌧️", ru:"За окном шумит холодный ветер, а в старом доме почти погас камин...", en:"A cold wind howls outside, and the old hearth has nearly gone out...", tt:"Тәрәзә артында салкын җил улый, камин сүнеп бара..."},
+      {i:"🕯️", ru:"В углях ещё теплится маленький огонёк. Подбрось поленьев и завари чай!", en:"One tiny ember still glows. Stoke the fire and brew some tea!", tt:"Күмердә кечкенә очкын яна. Утын өстәп, чәй пешер!"},
+      {i:"✨", ru:"Кликай по комнате, чтобы разжечь очаг! (+50 стартовых очков)", en:"Click the room to kindle the hearth! (+50 starter pts)", tt:"Учакны кабызу өчен бүлмәгә бас! (+50 башлангыч очко)"}
+    ]
+  },
+  cat_arrived: {
+    ru:"Новый жилец", en:"A New Friend", tt:"Яңа дус",
+    slides:[
+      {i:"🐈", ru:"В дверь тихонько поскреблись. На пороге сидел продрогший пушистый кот...", en:"A soft scratch at the door. A chilly cat sat on the doorstep...", tt:"Бусагада туңган йомшак песи утыра иде..."},
+      {i:"🔥", ru:"Он прыгнул к камину и будет помогать тебе кликать! (+250 очков)", en:"He curled up by the hearth and will help you click! (+250 pts)", tt:"Ул камин янына килеп ятты! (+250 очко)"}
+    ]
+  },
+  level_5: {
+    ru:"Уровень 5: Дом ожил!", en:"Level 5: The Hearth Awakens!", tt:"5 нче дәрәҗә: Өй җанланды!",
+    slides:[
+      {i:"🏡", ru:"Пламя в камине разгорелось по-настоящему! В комнате тепло и пахнет корицей.", en:"The hearth now burns bright! Warmth and cinnamon fill the room.", tt:"Каминдагы ут ныклап янып китте!"},
+      {i:"🌟", ru:"Волна тепла усиливает доход x1.5 на 30 секунд! (+1 500 очков)", en:"A surge of warmth boosts income 1.5x for 30s! (+1,500 pts)", tt:"Керем 30 секундка x1.5 арта! (+1 500 очко)"}
+    ]
+  }
+};
+let csActive=null, csIdx=0;
+function playCutscene(id) {
+  if (!CUTSCENES[id]) return;
+  if (!state.cutscenesSeen) state.cutscenesSeen = [];
+  if (state.cutscenesSeen.includes(id)) return;
+  state.cutscenesSeen.push(id); save();
+  csActive = CUTSCENES[id]; csIdx = 0; renderCutscene();
+  document.getElementById("csModal").classList.add("open");
+}
+function drawCutsceneCanvas() {
+  if (!csActive) return;
+  const cv = document.getElementById("csCanvas");
+  if (!cv) return;
+  const cx = cv.getContext("2d"), W = cv.width, H = cv.height;
+  const t = Date.now()/220;
+  cx.fillStyle = csActive === CUTSCENES.intro ? "#12172a" : (csActive === CUTSCENES.cat_arrived ? "#1a1426" : "#261a10");
+  cx.fillRect(0,0,W,H);
+  cx.fillStyle = "#fde68a";
+  [[30,18],[85,28],[145,14],[220,24],[285,18]].forEach(([sx,sy],k)=>{ if(((Math.floor(t)+k)%5)!==0) cx.fillRect(sx,sy,3,3); });
+  cx.fillStyle = "#241812"; cx.fillRect(0,82,W,H-82);
+  if (csActive === CUTSCENES.intro) {
+    if (csIdx === 0) {
+      cx.fillStyle="#1e293b"; cx.strokeStyle="#7c5234"; cx.lineWidth=2; cx.fillRect(34,14,82,62); cx.strokeRect(34,14,82,62);
+      cx.strokeStyle="#60a5fa"; for(let rx=42;rx<110;rx+=14){ const ry=18+((rx*3+t*10)%50); cx.beginPath(); cx.moveTo(rx,ry); cx.lineTo(rx-3,ry+8); cx.stroke(); }
+      cx.fillStyle="#f97316"; cx.beginPath(); cx.arc(228,78,6,0,Math.PI*2); cx.fill();
+    } else {
+      cx.fillStyle="#1c1917"; cx.strokeStyle="#92400e"; cx.lineWidth=2; cx.fillRect(110,34,100,56); cx.strokeRect(110,34,100,56);
+      cx.fillStyle="#f97316"; cx.beginPath(); cx.moveTo(144,88); cx.lineTo(160,46-(Math.floor(t)%3)*3); cx.lineTo(176,88); cx.fill();
+      cx.fillStyle="#fde047"; cx.beginPath(); cx.moveTo(152,88); cx.lineTo(160,62); cx.lineTo(168,88); cx.fill();
+    }
+  } else if (csActive === CUTSCENES.cat_arrived) {
+    cx.fillStyle="#f97316"; cx.beginPath(); cx.ellipse(160,72,22,14,0,0,Math.PI*2); cx.fill();
+    cx.beginPath(); cx.arc(160,52,13,0,Math.PI*2); cx.fill();
+    cx.beginPath(); cx.moveTo(150,44); cx.lineTo(153,33); cx.lineTo(158,42); cx.fill();
+    cx.beginPath(); cx.moveTo(162,42); cx.lineTo(167,33); cx.lineTo(170,44); cx.fill();
+    cx.fillStyle="#fb7185"; cx.font="bold 14px sans-serif"; cx.fillText("♥",192,42-(Math.floor(t)%4)*2);
+  } else {
+    cx.fillStyle="#fde047"; cx.font="bold 22px sans-serif"; cx.textAlign="center";
+    cx.fillText(csIdx===0?"🏆":(csIdx===1?"🍪":"⚡ x1.5"), W/2, 62);
+  }
+  cx.fillStyle="#fef3c7"; cx.font="16px sans-serif"; cx.textAlign="right"; cx.fillText(csActive.slides[csIdx].i, W-10, H-10);
+  cx.textAlign="left";
+}
+function renderCutscene() {
+  if (!csActive) return;
+  const sl = csActive.slides[csIdx], l = state.lang;
+  document.getElementById("csIcon").textContent = sl.i;
+  document.getElementById("csTitle").textContent = csActive[l];
+  document.getElementById("csDots").textContent = csActive.slides.map((_,k)=>k===csIdx?"●":"○").join("  ");
+  document.getElementById("csText").textContent = sl[l];
+  document.getElementById("csNext").textContent = csIdx+1 < csActive.slides.length ? `${csIdx+1}/${csActive.slides.length} →` : "OK";
+  drawCutsceneCanvas();
+}
+
+const QUESTS = [
+  { id:"clicks", ru:"Сделать 120 кликов", en:"Make 120 clicks", tt:"120 тапкыр басу", stat:"clicks", target:120, mult:20 },
+  { id:"tea", ru:"Заварить чай 2 раза", en:"Brew tea 2 times", tt:"2 тапкыр чәй ясау", stat:"teas", target:2, mult:30 },
+  { id:"mini", ru:"Победить в мини-игре", en:"Win a mini-game", tt:"Мини-уенда җиңү", stat:"mini", target:1, mult:35 }
+];
+
+function defaultState() {
+  const lv = {}, sh = {};
+  UPGRADES.forEach(u => lv[u.id] = 0);
+  SHOP.forEach(s => sh[s.id] = 0);
+  return {
+    lang:"ru", sound:true, ny:false, score:0, totalEarned:0, clicks:0, level:1, xp:0,
+    levels:lv, shop:sh, theme:"warm", ownedThemes:["warm"],
+    prestigePoints:0, prestigeEarned:0, perkPoints:0, perks:[], catSkin:"ginger",
+    eggs:[], seenCreatures:[], cutscenesSeen:[], ingredients:{flour:2,sugar:1,butter:0,cocoa:0,berries:0,cinnamon:0}, recipesBaked:{}, cookBuffUntil:0, cookBuffMult:1.0, forageLastTs:0, cookiesBaked:0, adventClaimed:[], adventLast:"", adventLastTs:0,
+    dailyDate:"", dailyQuests:{clicks:0,teas:0,mini:0,claimed:[]},
+    wheelDay:"", wheelSpins:0, wheelLast:0,
+    maxSeenDate:"", maxSeenTs:0, lastSeenTs:0
+  };
+}
+
+let state = defaultState(), activeTab = "game", bulk = {upg:1, shop:1};
+let combo = 0, comboUntil = 0, focusActive = false, focusEnd = 0, focusMins = 25, teaUntil = 0, lastTea = 0, buffUntil = 0;
+let meteorUntil = 0, nextMeteor = Date.now()/1000 + 180, stormUntil = 0, nextStorm = Date.now()/1000 + 120, stormBoltUntil = 0, catNapDogUntil = 0;
+let paintingIdx = 0, lastCookie = 0;
+let fireBoostUntil = 0, blueFlameUntil = 0, catX = 180, catDir = 1, dogHappyUntil = 0;
+let lastDog = 0, lastPiano = 0, lastTele = 0, vinylTrack = 0; // 0=rain,1=fire,2=lofi,-1=off
+let clockClicks = 0, skyClicks = 0, candleClicks = 0, bookClicks = 0, logoClicks = 0;
+let weatherIdx = 0, weatherAt = Date.now()/1000 + 900;
+let spark = null, mouse = null, bird = null, gift = null, letter = null, guest = null, shoot = null;
+let nextSpark = Date.now()/1000 + 45, nextMouse = Date.now()/1000 + 60, nextBird = Date.now()/1000 + 55;
+let nextLetter = Date.now()/1000 + 120, nextGuest = Date.now()/1000 + 18, nextGift = 35;
+let particles = [], floatTexts = [], trollUntil = 0, nyanActive = false, nyanX = -80;
+
+// Mini-games state
+let emberRun=false, emberScore=0, emberEnd=0, emberItems=[], emberLast=0;
+let pairsRun=false, pairsCards=[], pairsOpen=[], pairsDone=new Set(), pairsMoves=0, pairsLock=false, pairsLast=0;
+let constRun=false, constStars=[], constNext=0, constEnd=0, constLast=0;
+
+// Web Audio synthesizer
+let audioCtx = null, ambGain = null, ambTimer = null;
+function initAudio() {
+  if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+  }
+}
+function beep(freq, dur=0.06, vol=0.04) {
+  if (!state.sound) return;
+  initAudio(); if (!audioCtx) return;
+  try {
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = "sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + dur);
+  } catch (e) {}
+}
+function playMel(notes) {
+  if (!state.sound) return;
+  let t = 0;
+  notes.forEach(([f, d]) => {
+    setTimeout(() => beep(f * 0.75, d/1000, 0.035), t);
+    t += d * 1.15;
+  });
+}
+
+function fmt(n) {
+  if (n < 1000) return String(Math.floor(n));
+  const u = ["K","M","B","T","Qa","Qi"]; let v = n;
+  for (let i=0; i<u.length; i++) { v /= 1000; if (v < 999.995) return v.toFixed(2)+u[i]; }
+  return v.toFixed(2)+"Qi";
+}
+function prettyCost(val) {
+  val = Math.round(val);
+  if (val < 100) return Math.max(10, Math.ceil(val/5)*5);
+  if (val < 1000) return Math.ceil(val/25)*25;
+  const half = Math.max(25, Math.pow(10, Math.max(1, Math.floor(Math.log10(val))-1))/2);
+  return Math.ceil(val/half)*half;
+}
+function xpNeed(lvl) { return Math.floor(500 * Math.pow(1.90, Math.max(0, lvl-1))); }
+function todayIso() { return new Date().toISOString().slice(0, 10); }
+function isNySeason() { const m = new Date().getMonth(); return m === 11 || m === 0 || m === 1; }
+function checkClock() {
+  const now = Date.now()/1000, td = todayIso();
+  if (state.maxSeenDate && td < state.maxSeenDate) return false;
+  if (state.maxSeenTs && now < state.maxSeenTs - 120) return false;
+  state.maxSeenDate = state.maxSeenDate ? (td > state.maxSeenDate ? td : state.maxSeenDate) : td;
+  state.maxSeenTs = Math.max(state.maxSeenTs||0, now);
+  return true;
+}
+
+function isMaster() { return state.ownedThemes.length >= THEMES.length && state.eggs.length >= EGGS.length && state.seenCreatures.length >= 11; }
+function hasPerk(id) { return (state.perks||[]).includes(id); }
+function teaPct() {
+  let p = 10 + 3*(state.levels.tea_herbs||0) + (hasPerk("barista") ? 15 : 0);
+  if (WEATHERS[weatherIdx].id === "rain") p = Math.floor(p * 1.5);
+  return p;
+}
+function totalMult() {
+  const now = Date.now()/1000, hr = new Date().getHours();
+  const g = 1 + 0.04*(state.levels.global||0);
+  const pr = 1 + 0.02*(state.prestigePoints||0);
+  const f = focusActive ? 1.20 : 1.0;
+  const ny = (state.ny && isNySeason()) ? 1.10 : 1.0;
+  const bf = now < buffUntil ? 1.5 : 1.0;
+  const te = now < teaUntil ? (1 + teaPct()/100) : 1.0;
+  const ck = now < (state.cookBuffUntil||0) ? (state.cookBuffMult||1.0) : 1.0;
+  const ow = (hasPerk("owl") && (hr >= 20 || hr < 6)) ? 1.25 : 1.0;
+  return g * pr * f * ny * bf * te * ck * ow;
+}
+function baseClick() { return (1+(state.levels.click||0))*(1+0.10*(state.levels.ember_boost||0)); }
+function clickPower() { return baseClick() * totalMult(); }
+function autoIncome() {
+  const sw = 1 + 0.05*(state.levels.sweater||0);
+  let sb = 0; SHOP.forEach(s => sb += (state.shop[s.id]||0)*s.inc);
+  return ((state.levels.auto||0) + sb*sw) * totalMult();
+}
+function comboMult() { return 1 + 0.015 * Math.min(combo, 20); }
+function gainXp(n) {
+  state.xp += n;
+  while (state.xp >= xpNeed(state.level)) {
+    state.xp -= xpNeed(state.level); state.level++;
+    state.score += state.level * 150; beep(880, 0.09);
+    if (state.level >= 5) playCutscene("level_5");
+  }
+}
+function setLog(t) { document.getElementById("logBar").textContent = t; }
+function syncDaily() {
+  if (!checkClock()) return;
+  const td = todayIso();
+  if (!state.dailyDate || td > state.dailyDate) { state.dailyDate = td; state.dailyQuests = {clicks:0,teas:0,mini:0,claimed:[]}; }
+  if (!state.wheelDay || td > state.wheelDay) { state.wheelDay = td; state.wheelSpins = 0; }
+}
+
+function load() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY); if (!raw) return;
+    const d = JSON.parse(raw), def = defaultState();
+    state = Object.assign(def, d);
+    state.levels = Object.assign(def.levels, d.levels||{});
+    state.shop = Object.assign(def.shop, d.shop||{});
+    if (!state.ownedThemes.includes("warm")) state.ownedThemes.unshift("warm");
+    if (!isNySeason()) state.ny = false;
+    if (state.lastSeenTs && checkClock() && state.levels.offline > 0) {
+      const dt = Math.min(2*3600, Math.max(0, Date.now()/1000 - state.lastSeenTs));
+      if (dt >= 60) {
+        const gain = Math.floor(autoIncome()*(0.10*state.levels.offline)*dt);
+        if (gain > 0) { state.score += gain; state.totalEarned += gain; setLog("+"+fmt(gain)+" (offline)"); }
+      }
+    }
+  } catch (e) {}
+}
+function save() {
+  try { checkClock(); state.lastSeenTs = Date.now()/1000; localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+
+function calcBulk(base, mult, cur, maxLvl, mode, budget) {
+  const rem = Math.max(0, maxLvl - cur); if (rem <= 0) return [0,0];
+  if (mode === "max") {
+    let q=0, tot=0;
+    while (q < rem) { const c = prettyCost(base*Math.pow(mult, cur+q)); if (tot+c > budget) break; tot+=c; q++; }
+    return q === 0 ? [1, prettyCost(base*Math.pow(mult, cur))] : [q, tot];
+  }
+  const want = Math.min(mode, rem); let tot = 0;
+  for (let i=0; i<want; i++) tot += prettyCost(base*Math.pow(mult, cur+i));
+  return [want, tot];
+}
+
+
+function grantRandomIngredient(cnt=1) {
+  if (!state.ingredients) state.ingredients = {flour:0,sugar:0,butter:0,cocoa:0,berries:0,cinnamon:0};
+  for (let i=0;i<cnt;i++) {
+    const p = INGREDIENTS[Math.floor(Math.random()*INGREDIENTS.length)];
+    state.ingredients[p.id] = (state.ingredients[p.id]||0) + 1;
+  }
+}
+function forageIngredients() {
+  const now = Date.now()/1000;
+  if (now - (state.forageLastTs||0) < COOKING_FORAGE_COOLDOWN) return;
+  state.forageLastTs = now;
+  grantRandomIngredient(Math.random()<0.5?2:3);
+  beep(660,0.05); updateUI(); save();
+}
+function buyIngredient(id) {
+  const ing = INGREDIENTS.find(x=>x.id===id); if (!ing || state.score < ing.cost) return;
+  state.score -= ing.cost;
+  if (!state.ingredients) state.ingredients = {};
+  state.ingredients[id] = (state.ingredients[id]||0) + 1;
+  beep(520,0.04); updateUI(); save();
+}
+function bakeRecipe(id) {
+  const r = RECIPES.find(x=>x.id===id); if (!r || state.level < r.reqLvl) return;
+  if (!state.ingredients) state.ingredients = {};
+  for (const [k,need] of Object.entries(r.ing)) { if ((state.ingredients[k]||0) < need) return; }
+  for (const [k,need] of Object.entries(r.ing)) state.ingredients[k] -= need;
+  if (!state.recipesBaked) state.recipesBaked = {};
+  state.recipesBaked[id] = (state.recipesBaked[id]||0) + 1;
+  state.cookiesBaked = (state.cookiesBaked||0) + 1;
+  const rew = Math.max(r.reward, Math.floor(autoIncome()*12));
+  state.score += rew; state.totalEarned += rew; gainXp(r.xp);
+  const now = Date.now()/1000;
+  if (now < (state.cookBuffUntil||0)) {
+    state.cookBuffMult = Math.max(state.cookBuffMult||1, r.mult);
+    state.cookBuffUntil = Math.max(state.cookBuffUntil, now + r.sec);
+  } else { state.cookBuffMult = r.mult; state.cookBuffUntil = now + r.sec; }
+  beep(880,0.08);
+  setLog(`${r.icon} ${r[state.lang]}! +${fmt(rew)}, x${r.mult.toFixed(2)} (${r.sec}s)`);
+  updateUI(); save();
+}
+function openRecipeBook() {
+  const l = state.lang, ings = state.ingredients || {}, baked = state.recipesBaked || {};
+  document.getElementById("rbTitle").textContent = l==="en"?"📖 Cozy Recipe Book":(l==="tt"?"📖 Рецептлар китабы":"📖 Книга рецептов");
+  document.getElementById("rbBody").innerHTML = RECIPES.map(r=>{
+    const unl = state.level >= r.reqLvl, cnt = baked[r.id]||0;
+    const reqs = Object.entries(r.ing).map(([k,n])=>{ const io=INGREDIENTS.find(x=>x.id===k); return `${io?io.icon:k} ${ings[k]||0}/${n}`; }).join(" • ");
+    return `<div style="padding:7px;margin-bottom:6px;background:var(--panel-l);border:1px solid var(--border);border-radius:8px;text-align:left;"><div style="font-weight:700;color:${unl?'var(--gold)':'var(--muted)'};">${r.icon} ${r[l]} ${unl?`(${cnt})`:`🔒 Lv.${r.reqLvl}`}</div><div style="font-size:11px;color:var(--text);margin:2px 0;">${r.desc[l]}</div><div style="font-size:11px;color:var(--accent);font-weight:700;">${reqs}</div></div>`;
+  }).join("");
+  document.getElementById("recipeBookModal").classList.add("open");
+}
+function renderCook() {
+  const pc = document.getElementById("pane-cook"), l = state.lang, now = Date.now()/1000;
+  if (!state.ingredients) state.ingredients = {flour:0,sugar:0,butter:0,cocoa:0,berries:0,cinnamon:0};
+  const remF = Math.max(0, Math.ceil((state.forageLastTs||0)+COOKING_FORAGE_COOLDOWN-now));
+  const buffTxt = now < (state.cookBuffUntil||0) ? `<div style="color:var(--success);font-weight:700;margin-bottom:8px;">🍪 x${(state.cookBuffMult||1).toFixed(2)} (${Math.ceil(state.cookBuffUntil-now)}s)</div>` : "";
+  const pantryHtml = INGREDIENTS.map(ing=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;"><span>${ing.icon} ${ing[l]}: <b>${state.ingredients[ing.id]||0}</b></span><button class="chip-btn" ${state.score<ing.cost?"disabled":""} onclick="buyIngredient('${ing.id}')">+1 (${ing.cost})</button></div>`).join("");
+  const recHtml = RECIPES.map(r=>{
+    const unlocked = state.level >= r.reqLvl;
+    const hasAll = Object.entries(r.ing).every(([k,need])=>(state.ingredients[k]||0)>=need);
+    const reqStr = Object.entries(r.ing).map(([k,need])=>{ const io=INGREDIENTS.find(x=>x.id===k); return `${io?io.icon:k} ${state.ingredients[k]||0}/${need}`; }).join(" • ");
+    const cnt = (state.recipesBaked||{})[r.id]||0;
+    return `<div class="card"><div class="card-info"><h4>${r.icon} ${r[l]} (${cnt})</h4><p>${r.desc[l]}</p><p style="color:var(--accent);font-weight:700;">${reqStr}</p></div><button class="buy-btn" ${(!unlocked||!hasAll)?"disabled":""} onclick="bakeRecipe('${r.id}')">${!unlocked?"🔒 Lv."+r.reqLvl:(hasAll?"🔥":"...")}</button></div>`;
+  }).join("");
+  pc.innerHTML = `<div class="box"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><h3>🧺 ${l==="en"?"Pantry":(l==="tt"?"Келәт":"Кладовая")}</h3><button class="chip-btn" onclick="openRecipeBook()">📖</button><button class="buy-btn" ${remF>0?"disabled":""} onclick="forageIngredients()">${remF>0?remF+"s":"🌿 +2..3"}</button></div>${pantryHtml}</div>${buffTxt}${recHtml}`;
+}
+
+function renderLists() {
+  const t = I18N[state.lang], l = state.lang;
+  let uh = `<div class="bulk-bar">${[1,5,"max"].map(m=>`<button class="bulk-btn ${bulk.upg===m?'active':''}" onclick="setBulk('upg',${m==='max'?"'max'":m})">${m==='max'?'MAX':'x'+m}</button>`).join("")}</div>`;
+  UPGRADES.forEach(u => {
+    const cur = state.levels[u.id]||0, locked = state.level < u.req;
+    const [qty, cost] = calcBulk(u.base, u.mult, cur, u.max, bulk.upg, state.score);
+    const can = !locked && cur < u.max && state.score >= cost;
+    const bt = locked ? t.lock.replace("{l}",u.req) : (cur>=u.max ? t.max : `${t.buy}${qty>1?' x'+qty:''}: ${fmt(cost)}`);
+    uh += `<div class="card"><div class="card-icon">${u.icon}</div><div class="card-body"><div class="card-title">${u[l]} (${cur}/${u.max})</div><div class="card-desc">${u['d'+l]}</div></div><button class="buy-btn ${locked?'locked':''}" ${can?'':'disabled'} onclick="buyUpg('${u.id}')">${bt}</button></div>`;
+  });
+  document.getElementById("pane-upg").innerHTML = uh;
+
+  let sh = `<div class="bulk-bar">${[1,5,"max"].map(m=>`<button class="bulk-btn ${bulk.shop===m?'active':''}" onclick="setBulk('shop',${m==='max'?"'max'":m})">${m==='max'?'MAX':'x'+m}</button>`).join("")}</div>`;
+  SHOP.forEach(s => {
+    const cur = state.shop[s.id]||0, locked = state.level < s.req && cur === 0;
+    const [qty, cost] = calcBulk(s.base, SHOP_MULT, cur, SHOP_MAX, bulk.shop, state.score);
+    const can = !locked && cur < SHOP_MAX && state.score >= cost;
+    const bt = locked ? t.lock.replace("{l}",s.req) : (cur>=SHOP_MAX ? t.max : `${cur===0?t.buy:t.upg}${qty>1?' x'+qty:''}: ${fmt(cost)}`);
+    sh += `<div class="card"><div class="card-icon">${s.icon}</div><div class="card-body"><div class="card-title">${s[l]} (${cur}/${SHOP_MAX})</div><div class="card-desc">+${fmt(s.inc)}${t.perSec}</div></div><button class="buy-btn ${locked?'locked':''}" ${can?'':'disabled'} onclick="buyShop('${s.id}')">${bt}</button></div>`;
+  });
+  document.getElementById("pane-shop").innerHTML = sh;
+
+  document.getElementById("pane-skins").innerHTML = THEMES.map(th => {
+    const owned = state.ownedThemes.includes(th.id), worn = state.theme === th.id;
+    const can = owned ? !worn : state.score >= th.cost;
+    const bt = worn ? t.worn : (owned ? t.equip : `${t.buy}: ${fmt(th.cost)}`);
+    return `<div class="card"><div class="card-icon" style="background:${th.wall1};border-radius:8px;border:2px solid ${th.accent}">🏠</div><div class="card-body"><div class="card-title">${th[l]}</div></div><button class="buy-btn" ${can?'':'disabled'} onclick="buyTheme('${th.id}')">${bt}</button></div>`;
+  }).join("");
+
+  syncDaily();
+  const dq = state.dailyQuests, cl = state.adventClaimed.length, advDone = cl>=12 || state.adventLast===todayIso();
+  const wCost = Math.max(500, Math.floor(autoIncome()*10)), wLeft = Math.max(0, WHEEL_LIMIT - (state.wheelSpins||0));
+  const pAvail = Math.max(0, Math.floor((state.totalEarned - state.prestigeEarned)/PRESTIGE_STEP)*5);
+  const guestsAll = THEMES.filter(x=>x.guest).map(x=>state.seenCreatures.includes(x.id)?x.guest:"???").join(", ");
+
+  document.getElementById("pane-stats").innerHTML = `
+    <div class="box"><h3>${t.statsT} ${isMaster()?'👑':''}</h3>
+      <p>${t.lvl.replace("{l}",state.level).replace("{x}",state.xp).replace("{n}",xpNeed(state.level))}</p>
+      <p>Clicks: ${state.clicks} | Offline: ${(state.levels.offline||0)*10}% | Prestige: ${state.prestigePoints} (+${state.prestigePoints*2}%)</p>
+    </div>
+    <div class="box"><h3>${t.questsT}</h3>
+      ${QUESTS.map(q=>{
+        const cur = Math.min(dq[q.stat]||0, q.target), done = (dq.claimed||[]).includes(q.id);
+        const bt = done ? t.claimed : (cur>=q.target ? t.claim : t.inProg);
+        return `<div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0;"><span style="font-size:12px;">${q[l]} (${cur}/${q.target})</span><button class="buy-btn" ${(!done&&cur>=q.target)?'':'disabled'} onclick="claimQ('${q.id}')">${bt}</button></div>`;
+      }).join("")}
+    </div>
+    <div class="box"><h3>${t.adventT} (${cl}/12)</h3>
+      <button class="buy-btn" ${advDone?'disabled':''} onclick="openAdvent()">${t.adventB}</button>
+    </div>
+    <div class="box"><h3>${t.wheelT} (${wLeft}/${WHEEL_LIMIT})</h3>
+      <button class="buy-btn" ${(wLeft>0 && state.score>=wCost && Date.now()/1000 >= state.wheelLast+WHEEL_CD)?'':'disabled'} onclick="spinWheel()">${t.wheelB}: ${fmt(wCost)}</button>
+    </div>
+    <div class="box"><h3>${t.catT}</h3>
+      <div class="bulk-bar" style="margin:0;">${CAT_SKINS.map(c=>`<button class="bulk-btn ${state.catSkin===c.id?'active':''}" onclick="setCatSkin('${c.id}')">${c[l]}</button>`).join("")}</div>
+    </div>
+    <div class="box"><h3>${t.perksT} (${state.perkPoints||0})</h3>
+      ${PERKS.map(p=>`<div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0;"><span style="font-size:12px;">${p.icon} ${p[l]} — ${p['d'+l]}</span><button class="buy-btn" ${(!hasPerk(p.id)&&(state.perkPoints||0)>=p.cost)?'':'disabled'} onclick="buyPerk('${p.id}')">${hasPerk(p.id)?'✓':p.cost}</button></div>`).join("")}
+    </div>
+    <div class="box"><h3>${t.prestigeT}</h3>
+      <button class="buy-btn" ${pAvail>0?'':'disabled'} onclick="doPrestige()">${t.prestigeB} (+${pAvail})</button>
+    </div>
+    <div class="box"><h3>${t.collT} (${state.eggs.length}/5 | ${state.seenCreatures.length}/11)</h3>
+      <p>${EGGS.map(e=>state.eggs.includes(e.id)?`${e.icon||"★"} <b>${e[l]}</b> — ${e['l'+l]||""}`:`🔒 ? — ${e['h'+l]}`).join("<br>")}</p>
+      <p>${guestsAll}</p>
+    </div>
+    <div class="box" style="display:flex;gap:8px;">
+      <button class="buy-btn" onclick="openExport()">${t.exportB}</button>
+      <button class="chip-btn" onclick="openImport()">${t.importB}</button>
+    </div>`;
+}
+
+window.setBulk = (w,m) => { bulk[w]=m; renderLists(); };
+window.buyUpg = (id) => {
+  const u = UPGRADES.find(x=>x.id===id), cur = state.levels[id]||0;
+  if (state.level < u.req || cur >= u.max) return;
+  const [qty, cost] = calcBulk(u.base, u.mult, cur, u.max, bulk.upg, state.score);
+  if (qty>0 && state.score>=cost) { const wz=(cur===0); state.score-=cost; state.levels[id]+=qty; gainXp(5*qty); beep(420); if (id==="auto_click"&&wz) playCutscene("cat_arrived"); updateUI(); save(); }
+};
+window.buyShop = (id) => {
+  const s = SHOP.find(x=>x.id===id), cur = state.shop[id]||0;
+  if ((state.level<s.req && cur===0) || cur>=SHOP_MAX) return;
+  const [qty, cost] = calcBulk(s.base, SHOP_MULT, cur, SHOP_MAX, bulk.shop, state.score);
+  if (qty>0 && state.score>=cost) { state.score-=cost; state.shop[id]+=qty; gainXp(5*qty); beep(320); updateUI(); save(); }
+};
+window.buyTheme = (id) => {
+  const th = THEMES.find(x=>x.id===id);
+  if (state.ownedThemes.includes(id)) state.theme = id;
+  else if (state.score>=th.cost) { state.score-=th.cost; state.ownedThemes.push(id); state.theme = id; beep(700); }
+  updateUI(); save();
+};
+window.setCatSkin = (id) => { state.catSkin = id; updateUI(); save(); };
+window.buyPerk = (id) => {
+  const p = PERKS.find(x=>x.id===id);
+  if (!p || hasPerk(id) || (state.perkPoints||0) < p.cost) return;
+  state.perkPoints -= p.cost; state.perks.push(id); beep(880); updateUI(); save();
+};
+window.claimQ = (id) => {
+  syncDaily(); const dq = state.dailyQuests, q = QUESTS.find(x=>x.id===id);
+  if (!q || (dq.claimed||[]).includes(id) || (dq[q.stat]||0) < q.target) return;
+  dq.claimed.push(id);
+  const rw = Math.max(300, Math.floor((autoIncome()+clickPower())*q.mult));
+  state.score += rw; state.totalEarned += rw; gainXp(15); beep(880); updateUI(); save();
+};
+window.openAdvent = () => {
+  if (!checkClock()) { setLog("Clock tampering!"); return; }
+  const now = Date.now()/1000, td = todayIso();
+  if (state.adventLast===td || (state.adventLastTs && now-state.adventLastTs<20*3600) || state.adventClaimed.length>=12) return;
+  const idx = state.adventClaimed.length, rw = 200*Math.pow(idx+1,2);
+  state.adventClaimed.push(idx); state.adventLast=td; state.adventLastTs=now;
+  state.score += rw; state.totalEarned += rw; gainXp(15); beep(880); setLog("Advent #"+(idx+1)+": +"+fmt(rw));
+  updateUI(); save();
+};
+window.spinWheel = () => {
+  syncDaily(); const cost = Math.max(500, Math.floor(autoIncome()*10)), now = Date.now()/1000;
+  if ((state.wheelSpins||0) >= WHEEL_LIMIT || now < state.wheelLast + WHEEL_CD || state.score < cost) return;
+  state.score -= cost; state.wheelLast = now; state.wheelSpins++; gainXp(5);
+  const r = Math.random();
+  if (r < 0.05) { state.score += cost*5; state.totalEarned += cost*4; setLog("JACKPOT x5!"); }
+  else if (r < 0.25) { state.score += cost*2; state.totalEarned += cost; setLog("Win x2!"); }
+  else if (r < 0.55) { buffUntil = now + 20; setLog("Warmth 1.5x (20s)!"); }
+  else { state.score += Math.floor(cost*0.5); setLog("Consolation +50%"); }
+  beep(750); updateUI(); save();
+};
+window.doPrestige = () => {
+  const pts = Math.max(0, Math.floor((state.totalEarned - state.prestigeEarned)/PRESTIGE_STEP)*5);
+  if (pts <= 0) return;
+  state.prestigePoints += pts; state.perkPoints = (state.perkPoints||0) + pts; state.prestigeEarned = state.totalEarned;
+  state.score = 0; state.level = 1; state.xp = 0;
+  UPGRADES.forEach(u=>state.levels[u.id]=0); SHOP.forEach(s=>state.shop[s.id]=0);
+  updateUI(); save();
+};
+
+function updateUI() {
+  const t = I18N[state.lang], th = THEMES.find(x=>x.id===state.theme)||THEMES[0];
+  document.documentElement.style.setProperty("--accent", th.accent);
+  document.getElementById("scoreLbl").textContent = fmt(state.score);
+  document.getElementById("incomeLbl").textContent = `${fmt(autoIncome())} ${t.perSec} | ${t.mult}: x${totalMult().toFixed(2)} • ${WEATHERS[weatherIdx][state.lang]}`;
+  const need = xpNeed(state.level);
+  document.getElementById("lvlLbl").textContent = t.lvl.replace("{l}",state.level).replace("{x}",state.xp).replace("{n}",need);
+  document.getElementById("xpFill").style.width = Math.min(100,(state.xp/need)*100)+"%";
+  document.getElementById("btnSound").textContent = state.sound ? "🔊" : "🔇";
+  document.getElementById("btnSound").classList.toggle("on", state.sound);
+  document.getElementById("btnNY").classList.toggle("on", state.ny && isNySeason());
+  document.getElementById("btnLang").textContent = state.lang.toUpperCase();
+  document.getElementById("logoBtn").textContent = state.eggs.includes("cozylogo") ? "COZY ★" : "COZY";
+  ["game","upg","shop","cook","mini","skins","stats"].forEach((id,i)=>document.getElementById("nav-"+id).textContent = t.tabs[i]);
+  document.getElementById("m1Title").textContent = t.m1T; document.getElementById("m1Desc").textContent = t.m1D;
+  document.getElementById("m2Title").textContent = t.m2T; document.getElementById("m2Desc").textContent = t.m2D;
+  document.getElementById("m3Title").textContent = t.m3T; document.getElementById("m3Desc").textContent = t.m3D;
+  if (!emberRun) document.getElementById("btnEmberStart").textContent = t.start;
+  if (!constRun) document.getElementById("btnConstStart").textContent = t.start;
+  if (focusActive) {
+    const r = Math.max(0, Math.floor(focusEnd - Date.now()/1000));
+    document.getElementById("btnFocus").textContent = t.focusRem.replace("{m}",String(Math.floor(r/60)).padStart(2,"0")).replace("{s}",String(r%60).padStart(2,"0"));
+    document.getElementById("btnFocus").classList.add("active");
+  } else {
+    document.getElementById("btnFocus").textContent = t.focusStart.replace("25", focusMins);
+    document.getElementById("btnFocusDur").textContent = "⏱ " + focusMins + "m";
+    document.getElementById("btnFocus").classList.remove("active");
+  }
+  const now = Date.now()/1000;
+  document.getElementById("comboLbl").textContent = (combo>1 && now<comboUntil) ? `x${comboMult().toFixed(2)} (${combo}/20)` : "";
+  if (activeTab !== "game" && activeTab !== "mini") renderLists();
+}
+
+// Room Canvas
+const canvas = document.getElementById("roomCanvas"), ctx = canvas.getContext("2d");
+function resizeCanvas() {
+  const r = canvas.parentElement.getBoundingClientRect();
+  canvas.width = Math.max(300, r.width); canvas.height = Math.max(260, r.height);
+}
+window.addEventListener("resize", resizeCanvas);
+
+function drawRoom() {
+  const w = canvas.width, h = canvas.height, now = Date.now()/1000;
+  const th = THEMES.find(x=>x.id===state.theme)||THEMES[0], floorY = Math.floor(h*0.74), cx = w/2;
+  const g = ctx.createLinearGradient(0,0,0,floorY); g.addColorStop(0,th.wall1); g.addColorStop(1,th.wall2);
+  ctx.fillStyle = g; ctx.fillRect(0,0,w,floorY);
+  // Subtle wallpaper stripes & wainscot
+  ctx.fillStyle = "rgba(0,0,0,0.10)";
+  for (let sx=20; sx<w; sx+=38) ctx.fillRect(sx, 0, 2, floorY);
+  ctx.fillStyle = "rgba(43,26,13,0.45)"; ctx.fillRect(0, floorY-54, w, 54);
+  ctx.fillStyle = "#4a2f1c"; ctx.fillRect(0, floorY-56, w, 4); ctx.fillRect(0, floorY-8, w, 8);
+  ctx.fillStyle = th.floor; ctx.fillRect(0,floorY,w,h-floorY);
+  // Warm chimney + framed painting + cozy glow
+  ctx.fillStyle = "#3a2b24"; ctx.fillRect(cx-44, 0, 88, floorY-84);
+  const ppy = Math.max(36, floorY-150), pbgs = ["#1e1826","#2b1d14","#102336","#1b2838"];
+  ctx.fillStyle = pbgs[paintingIdx%4]; ctx.fillRect(cx-26, ppy, 52, 36);
+  if (paintingIdx%4===0) { ctx.fillStyle="#f2d49b"; ctx.beginPath(); ctx.arc(cx+12,ppy+11,5,0,Math.PI*2); ctx.fill(); }
+  else if (paintingIdx%4===1) { ctx.fillStyle="#d96b27"; ctx.beginPath(); ctx.arc(cx-8,ppy+16,9,0,Math.PI*2); ctx.fill(); ctx.fillStyle="#e89e3c"; ctx.beginPath(); ctx.arc(cx+10,ppy+14,10,0,Math.PI*2); ctx.fill(); }
+  else if (paintingIdx%4===2) { ctx.fillStyle="#1d4e6e"; ctx.fillRect(cx-24,ppy+22,48,12); ctx.fillStyle="#ffe299"; ctx.fillRect(cx+6,ppy+8,6,16); }
+  else { ctx.fillStyle="#e9e4d8"; ctx.fillRect(cx-24,ppy+24,48,10); ctx.fillStyle="#6b4527"; ctx.fillRect(cx-8,ppy+14,16,12); }
+  ctx.strokeStyle = th.accent; ctx.lineWidth = 2; ctx.strokeRect(cx-26, ppy, 52, 36);
+  // Cozy bookshelf on right
+  if (w > 340) {
+    const bx = Math.min(w-38, cx+95);
+    ctx.fillStyle = "#2b1a0d"; ctx.fillRect(bx-16, floorY-76, 32, 76);
+    ctx.fillStyle = "#4a2f1c"; ctx.fillRect(bx-14, floorY-46, 28, 3);
+    ["#8a4a32","#5f7a52","#c9954f","#7a5230"].forEach((bc,i)=>{ ctx.fillStyle=bc; ctx.fillRect(bx-12+i*6, floorY-70+(i%2)*2, 5, 22); });
+  }
+  // Warm fireplace glow on wall
+  const rg = ctx.createRadialGradient(cx, floorY-36, 10, cx, floorY-36, 130);
+  rg.addColorStop(0, "rgba(255,160,60,0.22)"); rg.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = rg; ctx.fillRect(cx-135, floorY-165, 270, 170);
+  // Fairy lights string across top
+  ctx.strokeStyle = "#5c4033"; ctx.lineWidth = 1.5; ctx.beginPath();
+  for (let fx=0; fx<=w; fx+=24) { const fy = 14 + Math.sin(fx*0.04)*4; if(fx===0) ctx.moveTo(fx,fy); else ctx.lineTo(fx,fy); }
+  ctx.stroke();
+  for (let fx=16; fx<w-8; fx+=28) {
+    const fy = 14 + Math.sin(fx*0.04)*4;
+    const pulse = 0.65 + 0.35*Math.sin(now*3 + fx);
+    ctx.fillStyle = `rgba(255,214,120,${pulse.toFixed(2)})`;
+    ctx.beginPath(); ctx.arc(fx, fy+3, 3.2, 0, Math.PI*2); ctx.fill();
+  }
+  // Wall sconces (left & right)
+  [22, w-22].forEach(sx => {
+    const sy = floorY - 96;
+    const sg = ctx.createRadialGradient(sx, sy, 2, sx, sy, 28);
+    sg.addColorStop(0, "rgba(255,196,100,0.26)"); sg.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = sg; ctx.fillRect(sx-28, sy-28, 56, 56);
+    ctx.fillStyle = "#3a2518"; ctx.fillRect(sx-3, sy-6, 6, 12);
+    ctx.fillStyle = "#f5ecdd"; ctx.beginPath(); ctx.moveTo(sx-6,sy-5); ctx.lineTo(sx+6,sy-5); ctx.lineTo(sx+4,sy-13); ctx.lineTo(sx-4,sy-13); ctx.fill();
+  });
+  // Guitar leaning right when shop items owned
+  if ((state.shop.guitar||0) > 0 || (state.shop.music||0) > 0) {
+    const gx = Math.min(w-24, cx+136);
+    ctx.fillStyle = "#9c5a32"; ctx.beginPath(); ctx.ellipse(gx, floorY-14, 9, 12, 0.2, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = "#3a2518"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(gx-2, floorY-24); ctx.lineTo(gx-6, floorY-46); ctx.stroke();
+  }
+
+  // Garland (mutually exclusive NY vs permanent)
+  const nyOn = state.ny && isNySeason();
+  if (state.totalEarned >= 500 || nyOn) {
+    ctx.strokeStyle = nyOn ? "#2b1a0d" : "#6b4527"; ctx.lineWidth = 2; ctx.beginPath();
+    for (let x=12; x<=w-12; x+=36) {
+      const y = 14 + ((x/36)%2?8:0);
+      if (x===12) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+    for (let x=12; x<=w-12; x+=36) {
+      const y = 18 + ((x/36)%2?8:0);
+      ctx.fillStyle = nyOn ? ["#f2d49b","#c94f42","#5f8a52"][(Math.floor(x/36)+Math.floor(now*2))%3] : th.accent;
+      ctx.beginPath(); ctx.arc(x, y, 3.5, 0, Math.PI*2); ctx.fill();
+    }
+  }
+
+  // Window + swaying curtains
+  const wx = Math.max(14, w*0.05), wy = Math.max(28, h*0.11), ww = Math.min(130, w*0.26), wh = Math.min(125, h*0.32);
+  ctx.fillStyle = th.sky; ctx.fillRect(wx,wy,ww,wh);
+  if (guest) {
+    ctx.fillStyle = th.accent; ctx.beginPath(); ctx.arc(wx+ww/2, wy+wh-24+Math.sin(now*4)*3, 12, 0, Math.PI*2); ctx.fill();
+  }
+  if (shoot) {
+    shoot.x += 2.6; shoot.y += 1.2;
+    ctx.fillStyle = "#fff3d0"; ctx.fillText("✦", shoot.x, shoot.y);
+    if (shoot.x > wx+ww-6) shoot = null;
+  }
+  ctx.strokeStyle = "#6b4527"; ctx.lineWidth = 4; ctx.strokeRect(wx,wy,ww,wh);
+  ctx.beginPath(); ctx.moveTo(wx+ww/2,wy); ctx.lineTo(wx+ww/2,wy+wh); ctx.moveTo(wx,wy+wh/2); ctx.lineTo(wx+ww,wy+wh/2); ctx.stroke();
+  const sw = Math.sin(now*1.4)*2;
+  ctx.fillStyle = "#6e352a";
+  ctx.beginPath(); ctx.moveTo(wx-6,wy); ctx.lineTo(wx+12,wy); ctx.lineTo(wx+6+sw,wy+wh); ctx.lineTo(wx-6,wy+wh); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(wx+ww-12,wy); ctx.lineTo(wx+ww+6,wy); ctx.lineTo(wx+ww+6,wy+wh); ctx.lineTo(wx+ww-6+sw,wy+wh); ctx.fill();
+
+  // Book & Mug on sill
+  ctx.fillStyle = "#7a4a30"; ctx.fillRect(wx+14, wy+wh-8, 20, 7);
+  ctx.fillStyle = "#a86a4a"; ctx.fillRect(wx+ww-24, wy+wh-14, 14, 13);
+
+  // Clock + second hand
+  const clx = w-38, cly = 48;
+  ctx.fillStyle = "#382b22"; ctx.beginPath(); ctx.arc(clx,cly,17,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle = th.accent; ctx.lineWidth = 2; ctx.stroke();
+  const secA = (new Date().getSeconds()/60)*Math.PI*2 - Math.PI/2;
+  ctx.beginPath(); ctx.moveTo(clx,cly); ctx.lineTo(clx+Math.cos(secA)*12, cly+Math.sin(secA)*12); ctx.stroke();
+
+  // Rug
+  ctx.strokeStyle = "#8b5a3c"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, floorY); ctx.lineTo(w, floorY); ctx.stroke();
+  ctx.fillStyle = "#6e352a"; ctx.beginPath(); ctx.ellipse(cx, floorY+32, Math.min(140,w*0.32), 22, 0, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = "#e6d7b8"; ctx.beginPath(); ctx.ellipse(cx+44, floorY+32, 13, 6, 0, 0, Math.PI*2); ctx.fill();
+  const ckCnt = (state.cookiesBaked||0)>0 ? 4 : 2;
+  ctx.fillStyle = "#a3623a";
+  for (let ci=0; ci<ckCnt; ci++) { ctx.beginPath(); ctx.arc(cx+39+ci*3.5, floorY+31-(ci%2)*1.5, 2.6, 0, Math.PI*2); ctx.fill(); }
+
+  // Storm lightning flash in window
+  if (WEATHERS[weatherIdx].id==="rain" && now<stormUntil && Math.random()<0.015) stormBoltUntil = now+0.16;
+  if (now < stormBoltUntil) {
+    ctx.strokeStyle="#e6f7ff"; ctx.lineWidth=2; ctx.beginPath();
+    ctx.moveTo(wx+ww*0.5, wy+6); ctx.lineTo(wx+ww*0.42, wy+wh*0.4); ctx.lineTo(wx+ww*0.55, wy+wh*0.6); ctx.lineTo(wx+ww*0.46, wy+wh-10);
+    ctx.stroke();
+  }
+  // Fireplace + pilasters + mantel + logs + candle
+  const fw = 128, fh = 84, fx = cx-fw/2, fy = floorY-fh;
+  ctx.fillStyle = "#3a2b24"; ctx.fillRect(fx,fy,fw,fh);
+  ctx.fillStyle = "#241a15"; ctx.fillRect(fx+6,fy+8,10,fh-12); ctx.fillRect(fx+fw-16,fy+8,10,fh-12);
+  ctx.fillStyle = "#6b4527"; ctx.fillRect(fx-8,fy-8,fw+16,10);
+  ctx.fillStyle = "#4c423a"; ctx.fillRect(fx-6,floorY-6,fw+12,6);
+  ctx.fillStyle = "#0d0907"; ctx.fillRect(fx+20,fy+16,fw-40,fh-22);
+  ctx.fillStyle = "#4a2f1c"; ctx.fillRect(cx-24,floorY-12,48,7);
+  ctx.fillStyle = "#c9a273"; ctx.beginPath(); ctx.arc(cx+24,floorY-8.5,3.5,0,Math.PI*2); ctx.fill();
+  const boost = now < fireBoostUntil ? 1.24 : 1.0;
+  const fH = (42 + Math.sin(now*9)*6)*boost;
+  ctx.fillStyle = th.fire[0]; ctx.beginPath(); ctx.moveTo(cx-24,floorY-4); ctx.quadraticCurveTo(cx,floorY-fH*1.4,cx+24,floorY-4); ctx.fill();
+  ctx.fillStyle = th.fire[1]; ctx.beginPath(); ctx.moveTo(cx-15,floorY-4); ctx.quadraticCurveTo(cx,floorY-fH,cx+15,floorY-4); ctx.fill();
+  ctx.fillStyle = th.fire[2]; ctx.beginPath(); ctx.moveTo(cx-8,floorY-4); ctx.quadraticCurveTo(cx,floorY-fH*0.6,cx+8,floorY-4); ctx.fill();
+  // Candle
+  ctx.fillStyle = "#e6d7b8"; ctx.fillRect(fx+10, fy-16, 7, 16);
+  ctx.fillStyle = now < blueFlameUntil ? "#48bfe3" : "#ffb84d";
+  ctx.beginPath(); ctx.arc(fx+13.5, fy-20, 4, 0, Math.PI*2); ctx.fill();
+
+  // Purchased props (vinyl, telescope, dog, piano)
+  if (state.shop.vinyl > 0) {
+    ctx.fillStyle = "#4a2f1c"; ctx.fillRect(cx-125, floorY-24, 28, 24);
+    ctx.fillStyle = "#181616"; ctx.beginPath(); ctx.ellipse(cx-111, floorY-26, 10, 4, 0, 0, Math.PI*2); ctx.fill();
+  }
+  if (state.shop.telescope > 0) {
+    ctx.strokeStyle = "#f2d49b"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(wx+10, floorY-14); ctx.lineTo(wx+34, floorY-28); ctx.stroke();
+  }
+  if (state.shop.space > 0) {
+    ctx.fillStyle = "#c9a273"; ctx.beginPath(); ctx.ellipse(36, floorY-8, 14, 8, 0, 0, Math.PI*2); ctx.fill();
+  }
+  if (state.shop.piano > 0) {
+    ctx.fillStyle = "#291d16"; ctx.fillRect(w-74, floorY-36, 40, 36);
+    ctx.fillStyle = "#e6d7b8"; ctx.fillRect(w-72, floorY-20, 36, 5);
+  }
+  if (nyOn) {
+    const tx = w - 42;
+    ctx.fillStyle = "#3c5a38"; ctx.beginPath(); ctx.moveTo(tx-22,floorY-6); ctx.lineTo(tx,floorY-62); ctx.lineTo(tx+22,floorY-6); ctx.fill();
+  }
+
+  // Detailed Cat + Dog nap scene
+  if ((state.levels.auto_click||0) > 0) {
+    if (now >= catNapDogUntil) {
+      catX += catDir * 1.1; if (catX > w-40) catDir=-1; if (catX < 40) catDir=1;
+      if (state.shop.space > 0 && Math.abs(catX - 58) < 4 && Math.random() < 0.03) catNapDogUntil = now + 5;
+    }
+    const cs = CAT_SKINS.find(c=>c.id===state.catSkin)||CAT_SKINS[0];
+    const cy = floorY + 26 + Math.sin(now*6)*(now<catNapDogUntil?0.5:1.5);
+    ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.beginPath(); ctx.ellipse(catX, floorY+38, 20, 5, 0, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = cs.dark; ctx.lineWidth = 4; ctx.lineCap="round";
+    ctx.beginPath(); ctx.moveTo(catX-catDir*14, cy); ctx.quadraticCurveTo(catX-catDir*26, cy-8+Math.sin(now*4)*4, catX-catDir*22, cy-16); ctx.stroke();
+    ctx.fillStyle = cs.fur; ctx.beginPath(); ctx.ellipse(catX, cy, 18, 10, 0, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = cs.dark; [-6,0,6].forEach(sx=>{ ctx.fillRect(catX+sx, cy-8, 2, 7); });
+    const hx = catX + catDir*16;
+    ctx.fillStyle = cs.fur; ctx.beginPath(); ctx.arc(hx, cy-7, 9, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(hx-7,cy-13); ctx.lineTo(hx-4,cy-22); ctx.lineTo(hx-1,cy-14); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(hx+1,cy-14); ctx.lineTo(hx+4,cy-22); ctx.lineTo(hx+7,cy-13); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(hx-3,cy-8,1.5,0,Math.PI*2); ctx.arc(hx+3,cy-8,1.5,0,Math.PI*2); ctx.fill();
+    if (now < catNapDogUntil) { ctx.fillStyle="#e0a3a3"; ctx.font="12px sans-serif"; ctx.fillText("♥", hx-4, cy-26); }
+  }
+
+  // Transients: spark, mouse, bird, gift, letter
+  if (spark) { ctx.fillStyle="#f2d49b"; ctx.font="18px Georgia"; ctx.fillText("✦", spark.x-7, spark.y+6); }
+  if (mouse) { mouse.x += mouse.dir*2.2; if (mouse.x>w-24) mouse.dir=-1; if (mouse.x<24) mouse.dir=1; ctx.fillStyle="#9a8f85"; ctx.beginPath(); ctx.ellipse(mouse.x, mouse.y, 10, 5, 0, 0, Math.PI*2); ctx.fill(); }
+  if (bird) { ctx.fillStyle="#c96a5a"; ctx.beginPath(); ctx.arc(bird.x, bird.y, 8, 0, Math.PI*2); ctx.fill(); }
+  if (gift) { ctx.fillStyle="#c46a5c"; ctx.fillRect(gift.x-10, gift.y-8, 20, 16); ctx.fillStyle="#f2d49b"; ctx.fillRect(gift.x-2, gift.y-8, 4, 16); }
+  if (letter) { ctx.fillStyle="#e6d7b8"; ctx.fillRect(letter.x-12, letter.y-8, 24, 16); ctx.fillStyle="#c94f42"; ctx.beginPath(); ctx.arc(letter.x, letter.y, 3, 0, Math.PI*2); ctx.fill(); }
+
+  // Easter egg animations
+  if (now < trollUntil) {
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(cx, fy-36, 26, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = "#111"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = "#f2d49b"; ctx.font = "bold 12px Comic Sans MS"; ctx.fillText("Problem? :D", cx-34, fy+2);
+  }
+  if (nyanActive) {
+    nyanX += 4.5; const ny = 66 + Math.sin(now*10)*4;
+    ["#f00","#f90","#ff0","#3f0","#09f","#63f"].forEach((col,i)=>{ ctx.fillStyle=col; ctx.fillRect(Math.max(0,nyanX-70), ny-12+i*4, 56, 4); });
+    ctx.fillStyle = "#f9c"; ctx.fillRect(nyanX-14, ny-10, 28, 20);
+    ctx.fillStyle = "#999"; ctx.beginPath(); ctx.arc(nyanX+14, ny, 9, 0, Math.PI*2); ctx.fill();
+    if (nyanX > w+90) nyanActive = false;
+  }
+
+  // Cozy Master gold frame
+  if (isMaster()) { ctx.strokeStyle = "#f2d49b"; ctx.lineWidth = 4; ctx.strokeRect(3,3,w-6,h-6); }
+
+  // Floating warm dust motes
+  for (let i=0; i<8; i++) {
+    const mx = ((i*97 + now*8) % w), my = ((i*53 + Math.sin(now+i)*18 + floorY) % Math.max(40, floorY-10));
+    ctx.fillStyle = "rgba(242,212,155,0.35)"; ctx.beginPath(); ctx.arc(mx, my, 1.8, 0, Math.PI*2); ctx.fill();
+  }
+  particles = particles.filter(p=>p.life>0);
+  particles.forEach(p=>{ p.x+=p.dx; p.y+=p.dy; p.life--; ctx.fillStyle=th.accent; ctx.beginPath(); ctx.arc(p.x,p.y,2.5,0,Math.PI*2); ctx.fill(); });
+  floatTexts = floatTexts.filter(ft=>ft.life>0);
+  floatTexts.forEach(ft=>{ ft.y-=1.2; ft.life--; ctx.fillStyle=ft.col; ctx.font="bold 13px Georgia"; ctx.fillText(ft.txt, ft.x, ft.y); });
+}
+
+function unlockEgg(id) {
+  if (!state.eggs.includes(id)) {
+    state.eggs.push(id); state.score += 1500; state.totalEarned += 1500; gainXp(25);
+    setLog("EASTER EGG ("+state.eggs.length+"/5)!"); save();
+  }
+}
+
+canvas.addEventListener("pointerdown", (e) => {
+  const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  const w = canvas.width, h = canvas.height, floorY = Math.floor(h*0.74), cx = w/2, now = Date.now()/1000;
+  const wx = Math.max(14, w*0.05), wy = Math.max(28, h*0.11), ww = Math.min(130, w*0.26), wh = Math.min(125, h*0.32);
+
+  if (spark && Math.hypot(x-spark.x, y-spark.y)<24) {
+    spark=null; const g=Math.max(200, Math.floor(autoIncome()*45*(hasPerk("magnet")?1.3:1)));
+    state.score+=g; state.totalEarned+=g; gainXp(8); setLog("+"+fmt(g)); beep(1100); updateUI(); return;
+  }
+  if (mouse && Math.hypot(x-mouse.x, y-mouse.y)<24) {
+    mouse=null; const g=Math.max(250, Math.floor(autoIncome()*40*(hasPerk("magnet")?1.3:1)));
+    state.score+=g; state.totalEarned+=g; gainXp(8); setLog("Mouse +"+fmt(g)); beep(900); updateUI(); return;
+  }
+  if (bird && Math.hypot(x-bird.x, y-bird.y)<24) {
+    bird=null; const g=Math.max(300, Math.floor(autoIncome()*35*(hasPerk("magnet")?1.3:1)));
+    state.score+=g; state.totalEarned+=g; gainXp(8); setLog("Bird +"+fmt(g)); beep(950); updateUI(); return;
+  }
+  if (gift && Math.hypot(x-gift.x, y-gift.y)<24) {
+    gift=null; const g=Math.max(150, Math.floor(autoIncome()*30));
+    state.score+=g; state.totalEarned+=g; gainXp(8); setLog("Gift +"+fmt(g)); beep(900); updateUI(); return;
+  }
+  if (letter && Math.hypot(x-letter.x, y-letter.y)<24) {
+    letter=null;
+    document.getElementById("letterTitle").textContent = state.lang==="en"?"Cozy Note":"Уютная записка";
+    document.getElementById("letterText").textContent = state.lang==="en"?"Choose your cozy bonus:":"Выберите бонус:";
+    document.getElementById("letterOpt1").textContent = "1.5x (25s)";
+    document.getElementById("letterOpt2").textContent = "+Points & +15 XP";
+    document.getElementById("letterModal").classList.add("open");
+    return;
+  }
+  if (guest && x>=wx && x<=wx+ww && y>=wy && y<=wy+wh) {
+    if (!state.seenCreatures.includes(state.theme)) state.seenCreatures.push(state.theme);
+    guest=null; const g=Math.max(300, Math.floor(autoIncome()*18+clickPower()*10));
+    state.score+=g; state.totalEarned+=g; gainXp(10); setLog("Guest +"+fmt(g)); beep(980); updateUI(); save(); return;
+  }
+  const ppy = Math.max(36, floorY-150);
+  if (x>=cx-28 && x<=cx+28 && y>=ppy && y<=ppy+38) { paintingIdx=(paintingIdx+1)%4; setLog("Painting changed!"); beep(620); return; }
+  if (Math.hypot(x-(cx+44), y-(floorY+32))<18 && now-lastCookie>=180) { lastCookie=now; const g=Math.max(60,Math.floor(autoIncome()*10+clickPower()*8)); state.score+=g; state.totalEarned+=g; gainXp(6); setLog("🍪 +"+fmt(g)); beep(780); updateUI(); return; }
+  if (Math.hypot(x-(w-38), y-48)<24) { clockClicks++; if (clockClicks>=3) { clockClicks=0; trollUntil=now+4; unlockEgg("trollface"); beep(750); updateUI(); return; } }
+  if (Math.hypot(x-(cx-58+13), y-(floorY-80-16))<20) { candleClicks++; if (candleClicks>=5) { candleClicks=0; blueFlameUntil=now+12; unlockEgg("alchemy"); beep(820); updateUI(); return; } }
+  if (x>=wx && x<=wx+ww && y>=wy && y<=wy+wh) {
+    if (x>=wx+ww-28 && y>=wy+wh-20) {
+      const cd = WEATHERS[weatherIdx].id==="rain"?90:150;
+      if (now-lastTea>=cd) { lastTea=now; teaUntil=now+45+(WEATHERS[weatherIdx].id==="rain"?20:0)+(hasPerk("barista")?20:0); state.dailyQuests.teas=(state.dailyQuests.teas||0)+1; gainXp(6); beep(660); setLog("☕ Tea +"+teaPct()+"%!"); updateUI(); return; }
+    }
+    if (x<=wx+40 && y>=wy+wh-16) { bookClicks++; if (bookClicks>=3) { bookClicks=0; unlockEgg("bookmark"); beep(700); updateUI(); return; } }
+    skyClicks++; if (skyClicks>=5) { skyClicks=0; nyanActive=true; nyanX=-40; unlockEgg("nyancat"); playMel([[622,95],[659,95],[740,180],[988,180],[1109,95],[988,180]]); updateUI(); return; }
+  }
+  if (state.shop.vinyl>0 && Math.hypot(x-(cx-111), y-(floorY-14))<22) {
+    vinylTrack = [0,1,2,-1][([0,1,2,-1].indexOf(vinylTrack)+1)%4];
+    setLog(["Vinyl: Rain","Vinyl: Fire","Vinyl: Lo-Fi","Vinyl: Paused"][vinylTrack===-1?3:vinylTrack]); beep(520); return;
+  }
+  if (state.shop.piano>0 && Math.hypot(x-(w-54), y-(floorY-18))<24 && now-lastPiano>=45) {
+    lastPiano=now; const g=Math.max(40, Math.floor(autoIncome()*6)); state.score+=g; state.totalEarned+=g; gainXp(5);
+    playMel([[392,90],[494,90],[587,110],[740,150]]); setLog("♫ +"+fmt(g)); updateUI(); return;
+  }
+  if (state.shop.space>0 && Math.hypot(x-36, y-(floorY-8))<24 && now-lastDog>=2) {
+    lastDog=now; dogHappyUntil=now+4; const g=Math.max(15, Math.floor(autoIncome()*1.5*(hasPerk("pets")?1.35:1)));
+    state.score+=g; state.totalEarned+=g; gainXp(3); beep(460); setLog("Woof! +"+fmt(g)); updateUI(); return;
+  }
+  if (state.shop.telescope>0 && Math.hypot(x-(wx+22), y-(floorY-20))<22) {
+    const cd = WEATHERS[weatherIdx].id==="clear"?60:120;
+    if (now-lastTele>=cd) { lastTele=now; shoot={x:wx+10, y:wy+15}; gainXp(5); setLog("✦ Shooting star!"); beep(880); return; }
+  }
+
+  const step = 1 + (state.levels.combo||0);
+  combo = now<comboUntil ? Math.min(20, combo+step) : Math.min(step, 20);
+  comboUntil = now + 1.0 + 0.20*(state.levels.combo_time||0);
+  const crit = Math.random() < Math.min(0.95, 0.05 + 0.02*(state.levels.crit_chance||0));
+  const cm = 2.0 + 0.25*(state.levels.crit_mult||0);
+  let gain = clickPower() * comboMult() * (crit ? cm : 1.0);
+  state.score += gain; state.totalEarned += gain; state.clicks++; if (Math.random()<0.14) grantRandomIngredient(1);
+  state.dailyQuests.clicks = (state.dailyQuests.clicks||0) + 1;
+  gainXp(crit?2:1); fireBoostUntil = now + 0.25;
+  for (let i=0;i<4;i++) particles.push({x,y,dx:(Math.random()-0.5)*3,dy:(Math.random()-0.5)*3,life:14});
+  floatTexts.push({x, y:y-10, txt:(crit?"★ +":"+")+fmt(gain), col:crit?"#ffbe55":"#b7cf9d", life:22});
+  if (navigator.vibrate) navigator.vibrate(crit?20:8); beep(crit?420:280, 0.03); updateUI();
+});
+
+// Mini-game 1: Ember
+const eC = document.getElementById("emberCanvas"), eCtx = eC.getContext("2d");
+document.getElementById("btnEmberStart").addEventListener("click", () => {
+  const now = Date.now()/1000; if (emberRun || now-emberLast<60) return;
+  emberRun=true; emberScore=0; emberEnd=now+15; emberItems=[]; document.getElementById("btnEmberStart").disabled=true;
+});
+eC.addEventListener("pointerdown", (e) => {
+  if (!emberRun) return;
+  const r = eC.getBoundingClientRect(), x=(e.clientX-r.left)*(eC.width/r.width), y=(e.clientY-r.top)*(eC.height/r.height);
+  for (let i=emberItems.length-1;i>=0;i--) {
+    if (Math.hypot(x-emberItems[i].x, y-emberItems[i].y)<=18) {
+      const bad=emberItems[i].bad; emberItems.splice(i,1);
+      emberScore = bad?Math.max(0,emberScore-1):emberScore+1; beep(bad?240:740); break;
+    }
+  }
+});
+function tickEmber() {
+  if (!emberRun) return;
+  const now=Date.now()/1000, rem=emberEnd-now;
+  if (rem<=0) {
+    emberRun=false; emberLast=now; document.getElementById("btnEmberStart").disabled=false;
+    if (emberScore>=5) {
+      const rw=Math.max(150, Math.floor((autoIncome()*12+clickPower()*8)*emberScore/5));
+      state.score+=rw; state.totalEarned+=rw; state.dailyQuests.mini=(state.dailyQuests.mini||0)+1; gainXp(20);
+      document.getElementById("emberInfo").textContent = "+"+fmt(rw)+" (+20 XP)";
+    } else document.getElementById("emberInfo").textContent = emberScore+" (<5)";
+    updateUI(); save(); return;
+  }
+  document.getElementById("emberInfo").textContent = `${emberScore} | ${rem.toFixed(1)}s`;
+  if (Math.random()<0.14 && emberItems.length<7) emberItems.push({x:20+Math.random()*320, y:8, dy:2.2+Math.random()*1.8, bad:Math.random()<0.28});
+  eCtx.clearRect(0,0,eC.width,eC.height); emberItems=emberItems.filter(it=>it.y<185);
+  emberItems.forEach(it=>{ it.y+=it.dy; eCtx.fillStyle=it.bad?"#8ec5e8":"#ffb84d"; eCtx.beginPath(); eCtx.arc(it.x,it.y,12,0,Math.PI*2); eCtx.fill(); });
+}
+
+// Mini-game 2: Pairs
+function buildPairsGrid() {
+  const g = document.getElementById("pairsGrid"); g.innerHTML = "";
+  for (let i=0;i<12;i++) {
+    const b = document.createElement("button"); b.className="pair-btn"; b.textContent="?";
+    b.addEventListener("click", ()=>onPairClick(i)); g.appendChild(b);
+  }
+}
+document.getElementById("btnPairsStart").addEventListener("click", () => {
+  const now=Date.now()/1000; if (!pairsRun && now-pairsLast<60) return;
+  pairsCards = ["☕","🐈","🔥","🧣","🍪","🌙","☕","🐈","🔥","🧣","🍪","🌙"].sort(()=>Math.random()-0.5);
+  pairsOpen=[]; pairsDone=new Set(); pairsMoves=0; pairsLock=false; pairsRun=true;
+  buildPairsGrid(); document.getElementById("pairsInfo").textContent="0 | 0/6";
+});
+function onPairClick(idx) {
+  if (!pairsRun || pairsLock || pairsDone.has(idx) || pairsOpen.includes(idx)) return;
+  const btns = document.getElementById("pairsGrid").children;
+  btns[idx].textContent = pairsCards[idx]; btns[idx].classList.add("open");
+  pairsOpen.push(idx); beep(520);
+  if (pairsOpen.length===2) {
+    pairsMoves++; const [a,b] = pairsOpen;
+    if (pairsCards[a]===pairsCards[b]) {
+      pairsDone.add(a); pairsDone.add(b);
+      btns[a].classList.add("done"); btns[b].classList.add("done"); pairsOpen=[]; beep(780);
+      if (pairsDone.size===12) {
+        pairsRun=false; pairsLast=Date.now()/1000;
+        const rw=Math.max(200, Math.floor((autoIncome()*18+clickPower()*12)*Math.max(1,2.2-pairsMoves*0.06)));
+        state.score+=rw; state.totalEarned+=rw; state.dailyQuests.mini=(state.dailyQuests.mini||0)+1; gainXp(20);
+        document.getElementById("pairsInfo").textContent = "+"+fmt(rw)+" (+20 XP)"; updateUI(); save(); return;
+      }
+    } else {
+      pairsLock=true;
+      setTimeout(()=>{ btns[a].textContent="?"; btns[b].textContent="?"; btns[a].classList.remove("open"); btns[b].classList.remove("open"); pairsOpen=[]; pairsLock=false; }, 500);
+    }
+    document.getElementById("pairsInfo").textContent = `${pairsMoves} | ${pairsDone.size/2}/6`;
+  }
+}
+
+// Mini-game 3: Constellations
+const cC = document.getElementById("constCanvas"), cCtx = cC.getContext("2d");
+document.getElementById("btnConstStart").addEventListener("click", () => {
+  const now=Date.now()/1000; if (constRun || now-constLast<60) return;
+  constRun=true; constNext=0; constEnd=now+20; constStars=[];
+  for (let i=0;i<7;i++) constStars.push({x:26+i*48+Math.random()*18, y:26+Math.random()*128});
+  document.getElementById("btnConstStart").disabled=true;
+});
+cC.addEventListener("pointerdown", (e) => {
+  if (!constRun || constNext>=7) return;
+  const r=cC.getBoundingClientRect(), x=(e.clientX-r.left)*(cC.width/r.width), y=(e.clientY-r.top)*(cC.height/r.height);
+  const st=constStars[constNext];
+  if (Math.hypot(x-st.x, y-st.y)<=22) {
+    constNext++; beep(550+constNext*70);
+    if (constNext>=7) {
+      constRun=false; constLast=Date.now()/1000; document.getElementById("btnConstStart").disabled=false;
+      const rw=Math.max(250, Math.floor(autoIncome()*20+clickPower()*14));
+      state.score+=rw; state.totalEarned+=rw; state.dailyQuests.mini=(state.dailyQuests.mini||0)+1; gainXp(25);
+      document.getElementById("constInfo").textContent = "+"+fmt(rw)+" (+25 XP)"; updateUI(); save();
+    }
+  }
+});
+function tickConst() {
+  if (!constRun) return;
+  const rem = constEnd - Date.now()/1000;
+  if (rem<=0) { constRun=false; constLast=Date.now()/1000; document.getElementById("btnConstStart").disabled=false; document.getElementById("constInfo").textContent="0s"; return; }
+  document.getElementById("constInfo").textContent = `${constNext}/7 | ${rem.toFixed(1)}s`;
+  cCtx.clearRect(0,0,cC.width,cC.height);
+  cCtx.strokeStyle="#f2d49b"; cCtx.lineWidth=2;
+  for (let i=1;i<constNext;i++) { cCtx.beginPath(); cCtx.moveTo(constStars[i-1].x,constStars[i-1].y); cCtx.lineTo(constStars[i].x,constStars[i].y); cCtx.stroke(); }
+  constStars.forEach((st,i)=>{
+    cCtx.fillStyle = i<constNext ? "#f2d49b" : "#20325a";
+    cCtx.beginPath(); cCtx.arc(st.x,st.y,11,0,Math.PI*2); cCtx.fill();
+    cCtx.strokeStyle="#f2d49b"; cCtx.stroke();
+    cCtx.fillStyle = i<constNext ? "#1b1410" : "#f5ecdd"; cCtx.font="bold 11px sans-serif"; cCtx.fillText(String(i+1), st.x-3, st.y+4);
+  });
+}
+
+// Modals & Navigation
+let ioMode="export";
+window.openExport = () => {
+  ioMode="export"; save();
+  const code = "COZYM1:" + btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+  document.getElementById("ioTitle").textContent="Export COZYM1";
+  const inp=document.getElementById("ioInput"); inp.value=code; inp.readOnly=true;
+  document.getElementById("ioActionBtn").textContent="Copy"; document.getElementById("ioModal").classList.add("open");
+};
+window.openImport = () => {
+  ioMode="import"; document.getElementById("ioTitle").textContent="Import COZYM1:...";
+  const inp=document.getElementById("ioInput"); inp.value=""; inp.readOnly=false;
+  document.getElementById("ioActionBtn").textContent="Load"; document.getElementById("ioModal").classList.add("open");
+};
+document.getElementById("ioCloseBtn").addEventListener("click", ()=>document.getElementById("ioModal").classList.remove("open"));
+document.getElementById("ioActionBtn").addEventListener("click", ()=>{
+  const inp=document.getElementById("ioInput");
+  if (ioMode==="export") {
+    inp.select(); try{navigator.clipboard.writeText(inp.value);}catch(e){try{document.execCommand("copy");}catch(e2){}}
+    document.getElementById("ioModal").classList.remove("open"); setLog("Copied!");
+  } else {
+    const v=inp.value.trim(); if (!v.startsWith("COZYM1:") && !v.startsWith("COZYQ1:")) return;
+    try {
+      let p;
+      if (v.startsWith("COZYQ1:")) {
+        const q=JSON.parse(atob(v.slice(7).replace(/-/g,'+').replace(/_/g,'/')));
+        p = { score:q.s||0, totalEarned:q.te||0, level:q.l||1, xp:q.x||0, clicks:q.c||0, theme:q.th||"warm", catSkin:q.cs||"ginger", levels:q.lv||{}, shop:q.sh||{} };
+      } else {
+        p=JSON.parse(decodeURIComponent(escape(atob(v.slice(7)))));
+      }
+      const def=defaultState();
+      state=Object.assign(def,p); state.levels=Object.assign(def.levels,p.levels||{}); state.shop=Object.assign(def.shop,p.shop||{});
+      document.getElementById("ioModal").classList.remove("open"); updateUI(); save();
+    } catch (e) {}
+  }
+});
+
+document.getElementById("letterOpt1").addEventListener("click", ()=>{ buffUntil=Date.now()/1000+25; document.getElementById("letterModal").classList.remove("open"); updateUI(); });
+document.getElementById("letterOpt2").addEventListener("click", ()=>{ const g=Math.max(250,Math.floor(autoIncome()*25+clickPower()*15)); state.score+=g; state.totalEarned+=g; gainXp(15); document.getElementById("letterModal").classList.remove("open"); updateUI(); });
+
+document.querySelectorAll(".nav-btn").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));
+    document.querySelectorAll(".tab-pane").forEach(p=>p.classList.remove("active"));
+    btn.classList.add("active"); activeTab=btn.dataset.tab;
+    document.getElementById("pane-"+activeTab).classList.add("active"); updateUI();
+  });
+});
+document.getElementById("btnSound").addEventListener("click", ()=>{ state.sound=!state.sound; updateUI(); save(); });
+document.getElementById("btnNY").addEventListener("click", ()=>{
+  if (!isNySeason()) { setLog("Dec 1 – Mar 1 only!"); return; }
+  state.ny=!state.ny; if (state.ny) playMel([[659,180],[659,180],[659,360],[659,180],[784,180],[523,180],[587,180],[659,400]]);
+  updateUI(); save();
+});
+document.getElementById("btnLang").addEventListener("click", ()=>{ const o=["ru","en","tt"]; state.lang=o[(o.indexOf(state.lang)+1)%3]; updateUI(); save(); });
+document.getElementById("btnFocusDur").addEventListener("click", ()=>{ if (focusActive) return; const o=[15,25,45,90]; focusMins=o[(o.indexOf(focusMins)+1)%o.length]; updateUI(); });
+document.getElementById("btnFocus").addEventListener("click", ()=>{ focusActive=!focusActive; if (focusActive) focusEnd=Date.now()/1000+focusMins*60; updateUI(); });
+document.getElementById("logoBtn").addEventListener("click", ()=>{ logoClicks++; if (logoClicks>=7) { logoClicks=0; unlockEgg("cozylogo"); updateUI(); } });
+document.getElementById("btnReset").addEventListener("click", ()=>{
+  const t=I18N[state.lang];
+  document.getElementById("resetTitle").textContent=t.resetT; document.getElementById("resetMsg").textContent=t.resetM;
+  document.getElementById("confirmResetYes").textContent=t.yes; document.getElementById("confirmResetNo").textContent=t.cancel;
+  document.getElementById("resetModal").classList.add("open");
+});
+document.getElementById("confirmResetNo").addEventListener("click", ()=>document.getElementById("resetModal").classList.remove("open"));
+document.getElementById("confirmResetYes").addEventListener("click", ()=>{ const l=state.lang; state=defaultState(); state.lang=l; document.getElementById("resetModal").classList.remove("open"); updateUI(); save(); });
+
+window.onload = () => {
+  function finishCs() {
+    if (csActive === CUTSCENES.intro) { state.score += 50; state.totalEarned += 50; }
+    else if (csActive === CUTSCENES.cat_arrived) { state.score += 250; state.totalEarned += 250; gainXp(10); }
+    else if (csActive === CUTSCENES.level_5) { state.score += 1500; state.totalEarned += 1500; buffUntil = Math.max(buffUntil, Date.now()/1000 + 30); }
+    document.getElementById("csModal").classList.remove("open"); updateUI(); save();
+  }
+  document.getElementById("csNext").addEventListener("click", ()=>{ if (csActive && csIdx+1<csActive.slides.length) { csIdx++; renderCutscene(); } else finishCs(); });
+  document.getElementById("csSkip").addEventListener("click", finishCs);
+  load(); buildPairsGrid(); resizeCanvas(); updateUI();
+  setTimeout(()=>playCutscene("intro"), 250);
+  setInterval(()=>{
+    const now=Date.now()/1000, inc=autoIncome();
+    if (inc>0) { state.score+=inc; state.totalEarned+=inc; }
+    if ((state.levels.auto_click||0)>0) {
+      const cg = clickPower()*state.levels.auto_click*(1+0.20*(state.levels.cat_treats||0))*(hasPerk("pets")?1.35:1);
+      state.score+=cg; state.totalEarned+=cg;
+    }
+    if (focusActive && now>=focusEnd) { focusActive=false; const sc=focusMins/25; state.score+=Math.floor(1000*sc); gainXp(Math.floor(40*sc)); }
+    if (now>=nextMeteor) { nextMeteor=now+200; meteorUntil=now+30; }
+    if (WEATHERS[weatherIdx].id==="rain" && now>=nextStorm) { nextStorm=now+150; stormUntil=now+40; }
+    if (now<meteorUntil && !shoot && Math.random()<0.3) { const w=canvas.width; shoot={x:Math.max(14,w*0.05)+10, y:Math.max(28,canvas.height*0.11)+15}; }
+    if (now>=weatherAt) { weatherAt=now+900; weatherIdx=(weatherIdx+1)%WEATHERS.length; }
+    if (activeTab==="game") {
+      const w=canvas.width, h=canvas.height, fy=Math.floor(h*0.74);
+      if (!spark && now>=nextSpark) { nextSpark=now+80; spark={x:30+Math.random()*(w-60), y:100+Math.random()*(fy-120), until:now+9}; }
+      else if (spark && now>=spark.until) spark=null;
+      if ((state.levels.auto_click||0)>0) {
+        if (!mouse && now>=nextMouse) { nextMouse=now+90; mouse={x:40+Math.random()*(w-80), y:fy+22, dir:Math.random()<0.5?1:-1, until:now+8}; }
+        else if (mouse && now>=mouse.until) mouse=null;
+      } else { mouse=null; }
+      if (!bird && now>=nextBird && WEATHERS[weatherIdx].id==="snow") { nextBird=now+75; bird={x:40, y:120, until:now+12}; }
+      else if (bird && now>=bird.until) bird=null;
+      if (!letter && now>=nextLetter) { nextLetter=now+180; letter={x:50+Math.random()*(w-100), y:fy+26, until:now+22}; }
+      else if (letter && now>=letter.until) letter=null;
+      const th=THEMES.find(x=>x.id===state.theme);
+      if (th && th.guest && !guest && now>=nextGuest) { nextGuest=now+24; guest={until:now+8}; }
+      else if (guest && now>=guest.until) guest=null;
+      if (state.ny && isNySeason()) {
+        if (!gift && --nextGift<=0) { nextGift=40; gift={x:40+Math.random()*(w-80), y:fy+24, until:now+11}; }
+        else if (gift && now>=gift.until) gift=null;
+      }
+    }
+    updateUI();
+  }, 1000);
+  setInterval(save, 10000);
+  function loop() {
+    if (activeTab==="game") drawRoom();
+    if (activeTab==="mini") { tickEmber(); tickConst(); }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+};
+
+let deferredPrompt = null;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredPrompt = e; });
+function openInstallGuide() {
+  const l = state.lang;
+  const txt = l==="en"
+    ? "Android (Chrome): Tap ⋮ → 'Install app' or 'Add to Home screen'.\niPhone (Safari): Tap Share (↑) → 'Add to Home Screen'.\n\nUnzip cozy_mobile_app.zip on HTTPS/localhost for full offline PWA mode."
+    : "Android (Chrome): меню ⋮ → «Установить приложение».\niPhone (Safari): «Поделиться» (↑) → «На экран Домой».\n\nДля полной оффлайн-работы с иконкой запустите файлы из cozy_mobile_app.zip по HTTPS или localhost.";
+  document.getElementById("installGuideTxt").textContent = txt;
+  const btn = document.getElementById("installNowBtn");
+  btn.style.display = deferredPrompt ? "inline-block" : "none";
+  btn.onclick = async () => { if (deferredPrompt) { deferredPrompt.prompt(); deferredPrompt = null; document.getElementById("installModal").classList.remove("open"); } };
+  document.getElementById("installModal").classList.add("open");
+}
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  navigator.serviceWorker.register("./sw.js").catch(()=>{});
+}
+
+</script>
+</body>
+</html>
